@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using WPF_OpenStreetmap_Editor.Models;
 using WPF_OpenStreetmap_Editor.Services;
 
@@ -210,6 +211,45 @@ public sealed class OsmDocumentSyncTests {
         var synced = OsmDocumentSync.Synchronize(document);
 
         Assert.Equal([99L], synced.Nodes.Keys);
+    }
+
+    [Fact]
+    public void Build_ModifyingUnrelatedNodePreservesRelationMembersOutsideDownloadedData() {
+        var document = CreateDocument(dataset => {
+            dataset.Nodes[1] = TaggedNode(1, A, "name", "junction");
+            dataset.Nodes[2] = Node(2, B);
+            dataset.Nodes[3] = Node(3, C);
+            dataset.Ways[10] = Way(10, 1, 2, 3, 1);
+            dataset.Relations[20] = new OsmRelation {
+                Id = 20,
+                Version = 4,
+                Members = [
+                    new OsmRelationMember(OsmRelationMemberType.Way, 10, "outer"),
+                    new OsmRelationMember(OsmRelationMemberType.Way, 99, "inner"),
+                    new OsmRelationMember(OsmRelationMemberType.Node, 98, "label")
+                ],
+                Tags = new Dictionary<string, string> { ["type"] = "multipolygon" }
+            };
+        });
+        var nodeFeature = OsmDocumentSync.CreateNodeFeature(document.Osm!.Nodes[1]);
+        document.Features.Add(nodeFeature);
+        document.Features.Add(OsmDocumentSync.CreateRelationFeature(document.Osm, document.Osm.Relations[20])!);
+        document.MarkClean();
+        nodeFeature.Attributes["name"] = "updated";
+
+        var build = OsmChangeSerializer.Build(document, 99);
+        var xml = XDocument.Parse(build.Xml);
+
+        Assert.Equal(1, build.ModifyCount);
+        Assert.Single(xml.Root!.Element("modify")!.Elements("node"));
+        Assert.Null(xml.Root.Element("modify")!.Element("relation"));
+        Assert.Equal(
+            [
+                new OsmRelationMember(OsmRelationMemberType.Way, 10, "outer"),
+                new OsmRelationMember(OsmRelationMemberType.Way, 99, "inner"),
+                new OsmRelationMember(OsmRelationMemberType.Node, 98, "label")
+            ],
+            build.Dataset.Relations[20].Members);
     }
 
     [Fact]

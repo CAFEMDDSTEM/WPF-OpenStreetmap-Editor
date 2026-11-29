@@ -432,7 +432,7 @@ internal static class OsmDocumentSync {
             dataset.Ways.Remove(wayId);
         }
 
-        PruneMissingRelationMembers(dataset);
+        PruneMissingTemporaryRelationMembers(dataset);
         var referencedNodes = GetReferencedNodeIds(dataset);
         foreach (var nodeId in dataset.Nodes.Keys
             .Where(id => id < 0 && !currentNodes.Contains(id) && !referencedNodes.Contains(id))
@@ -491,14 +491,14 @@ internal static class OsmDocumentSync {
             .ToHashSet();
     }
 
-    private static void PruneMissingRelationMembers(OsmDataset dataset) {
+    private static void PruneMissingTemporaryRelationMembers(OsmDataset dataset) {
         foreach (var relation in dataset.Relations.Values) {
-            relation.Members.RemoveAll(member => member.Type switch {
+            relation.Members.RemoveAll(member => member.Id < 0 && (member.Type switch {
                 OsmRelationMemberType.Node => !dataset.Nodes.ContainsKey(member.Id),
                 OsmRelationMemberType.Way => !dataset.Ways.ContainsKey(member.Id),
                 OsmRelationMemberType.Relation => !dataset.Relations.ContainsKey(member.Id),
                 _ => false
-            });
+            }));
         }
     }
 
