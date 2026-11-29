@@ -13,6 +13,7 @@ public partial class OsmUploadWindow : Window {
     private readonly MapDocument? _document;
     private readonly BetterIdAiClient? _aiClient;
     private OsmChangeBuildResult _preview;
+    private IncompleteRelationUploadReport _incompleteRelationReport = new([]);
     private CancellationTokenSource? _aiSummaryCts;
     private bool _updatingSelection;
     private static LocalizationService L => LocalizationService.Instance;
@@ -90,6 +91,17 @@ public partial class OsmUploadWindow : Window {
         }
         if (UploadStrategy == OsmUploadStrategy.Chunked && ChunkSize <= 0) {
             MessageBox.Show(L.GetString("Osm.Upload.InvalidChunkSize"), L.GetString("Osm.Upload.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (_incompleteRelationReport.HasIncompleteRelations &&
+            MessageBox.Show(
+                L.Format(
+                    "Osm.Upload.IncompleteRelationsConfirm",
+                    _incompleteRelationReport.Relations.Count,
+                    _incompleteRelationReport.MissingMemberCount),
+                L.GetString("Common.Warning"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning) != MessageBoxResult.Yes) {
             return;
         }
 
@@ -192,6 +204,18 @@ public partial class OsmUploadWindow : Window {
             _preview.ModifyCount,
             _preview.DeleteCount);
         SettingsTextBlock.Text = L.Format("Osm.Upload.SettingsText", _preview.TotalCount);
+        _incompleteRelationReport = _document is null
+            ? new IncompleteRelationUploadReport([])
+            : OsmRelationCompleteness.FindIncompleteUploadedRelations(_document, _preview);
+        if (_incompleteRelationReport.HasIncompleteRelations) {
+            IncompleteRelationsWarningTextBlock.Text = L.Format(
+                "Osm.Upload.IncompleteRelationsWarning",
+                _incompleteRelationReport.Relations.Count,
+                _incompleteRelationReport.MissingMemberCount);
+            IncompleteRelationsWarningTextBlock.Visibility = Visibility.Visible;
+        } else {
+            IncompleteRelationsWarningTextBlock.Visibility = Visibility.Collapsed;
+        }
 
         SelectFirstChangeItem();
         UpdateEditButton();

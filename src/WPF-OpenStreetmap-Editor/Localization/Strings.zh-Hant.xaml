@@ -405,6 +405,8 @@
     <sys:String x:Key="Osm.Upload.DefaultComment.Update">更新 OpenStreetMap 資料</sys:String>
     <sys:String x:Key="Osm.Upload.CommentRequired">請輸入變更集註解。</sys:String>
     <sys:String x:Key="Osm.Upload.NoChanges">沒有可上傳的變更。</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsWarning">有 {0:N0} 個待上傳關係參照了本機未下載的 {1:N0} 個成員物件。上傳前請確認成員清單完整。</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsConfirm">有 {0:N0} 個待上傳關係包含 {1:N0} 個本機未下載的成員物件。請確認沒有意外移除關係成員。仍要繼續上傳嗎？</sys:String>
     <sys:String x:Key="Osm.Upload.Primitive.Node">節點</sys:String>
     <sys:String x:Key="Osm.Upload.Primitive.Way">路徑</sys:String>
     <sys:String x:Key="Osm.Upload.Primitive.Relation">關係</sys:String>
@@ -617,6 +619,13 @@
     <sys:String x:Key="Osm.Relation.CandidateType">物件類型</sys:String>
     <sys:String x:Key="Osm.Relation.Candidates">可用物件</sys:String>
     <sys:String x:Key="Osm.Relation.EmptySelection">請先選取要新增的物件。</sys:String>
+    <sys:String x:Key="Osm.Relation.IncompleteMembers">有 {0:N0} 個關係成員未下載至本機。此清單仍保留這些成員參照，請謹慎編輯。</sys:String>
+    <sys:String x:Key="Osm.Relation.MemberNotDownloaded">未下載至本機資料</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadMissingMembers">下載缺少的成員</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadingMembers">正在下載關係成員...</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadResult">已下載 {0:N0} 個物件；仍有 {1:N0} 個成員無法取得。</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadCanceled">已取消下載成員。</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadFailed">下載成員失敗：{0}</sys:String>
     <sys:String x:Key="Osm.Relation.WayNodeCount">{0:N0} 個節點</sys:String>
     <sys:String x:Key="Settings.Data">資料</sys:String>
     <sys:String x:Key="Settings.ImportProjection">匯入投影</sys:String>

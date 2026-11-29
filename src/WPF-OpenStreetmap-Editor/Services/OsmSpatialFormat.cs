@@ -22,6 +22,17 @@ internal static class OsmSpatialFormat {
         return document;
     }
 
+    public static MapDocument ReadXml(
+        byte[] content,
+        SpatialImportOptions options,
+        IProgress<SpatialImportProgress>? progress,
+        CancellationToken ct) {
+        ArgumentNullException.ThrowIfNull(content);
+        using var stream = new MemoryStream(content, writable: false);
+        using var source = new XmlOsmStreamSource(stream);
+        return Read(source, options, progress, ct, "正在读取 OSM 成员");
+    }
+
     public static MapDocument ReadPbf(
         string path,
         SpatialImportOptions options,

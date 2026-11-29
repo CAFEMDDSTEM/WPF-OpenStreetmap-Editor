@@ -596,6 +596,8 @@ Open the download page?</sys:String>
     <sys:String x:Key="Osm.Upload.DefaultComment.Add">Add missing map features</sys:String>
     <sys:String x:Key="Osm.Upload.CommentRequired">Enter a changeset comment.</sys:String>
     <sys:String x:Key="Osm.Upload.NoChanges">There are no changes to upload.</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsWarning">{0:N0} relations in this upload reference {1:N0} member objects that are not downloaded locally. Verify their membership before uploading.</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsConfirm">{0:N0} relations in this upload contain {1:N0} member objects that are not downloaded locally. Check that no relation members were removed by mistake. Continue uploading?</sys:String>
     <sys:String x:Key="Osm.Upload.SelectEditableFeature">Select an object in the current document. Deleted items and shared nodes cannot be edited here.</sys:String>
     <sys:String x:Key="Osm.Upload.EditRawIdTitle">Edit raw ID</sys:String>
     <sys:String x:Key="Osm.Upload.MetadataUpdated">Raw OSM metadata was updated and the upload preview was refreshed.</sys:String>
@@ -644,6 +646,13 @@ Before uploading, you can select objects in the current document and edit their 
     <sys:String x:Key="Osm.Relation.CandidateType">Object type</sys:String>
     <sys:String x:Key="Osm.Relation.Candidates">Available objects</sys:String>
     <sys:String x:Key="Osm.Relation.EmptySelection">Select an object to add.</sys:String>
+    <sys:String x:Key="Osm.Relation.IncompleteMembers">{0:N0} relation members are not downloaded locally. Their references are still preserved in this list; edit with care.</sys:String>
+    <sys:String x:Key="Osm.Relation.MemberNotDownloaded">Not downloaded locally</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadMissingMembers">Download missing members</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadingMembers">Downloading relation members...</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadResult">Downloaded {0:N0} objects; {1:N0} members are still unavailable.</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadCanceled">Member download was canceled.</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadFailed">Member download failed: {0}</sys:String>
     <sys:String x:Key="Osm.Relation.WayNodeCount">{0:N0} nodes</sys:String>
 
     <sys:String x:Key="MapLayer.Visibility.Hide">Hide</sys:String>

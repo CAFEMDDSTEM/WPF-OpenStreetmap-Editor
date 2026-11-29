@@ -595,6 +595,8 @@
     <sys:String x:Key="Osm.Upload.DefaultComment.Add">Добавление отсутствующих объектов карты</sys:String>
     <sys:String x:Key="Osm.Upload.CommentRequired">Введите комментарий к набору изменений.</sys:String>
     <sys:String x:Key="Osm.Upload.NoChanges">Нет изменений для загрузки.</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsWarning">В этой загрузке {0:N0} отношений ссылаются на {1:N0} не загруженных локально объектов-участников. Проверьте состав участников перед загрузкой.</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsConfirm">В {0:N0} отношениях есть {1:N0} объектов-участников, не загруженных локально. Убедитесь, что участники не были удалены случайно. Продолжить загрузку?</sys:String>
     <sys:String x:Key="Osm.Upload.SelectEditableFeature">Выберите объект в текущем документе. Удалённые элементы и общие узлы нельзя редактировать здесь.</sys:String>
     <sys:String x:Key="Osm.Upload.EditRawIdTitle">Редактирование сырого ID</sys:String>
     <sys:String x:Key="Osm.Upload.MetadataUpdated">Сырые метаданные OSM обновлены, предварительный просмотр загрузки обновлён.</sys:String>
@@ -643,6 +645,13 @@
     <sys:String x:Key="Osm.Relation.CandidateType">Тип объекта</sys:String>
     <sys:String x:Key="Osm.Relation.Candidates">Доступные объекты</sys:String>
     <sys:String x:Key="Osm.Relation.EmptySelection">Выберите объект для добавления.</sys:String>
+    <sys:String x:Key="Osm.Relation.IncompleteMembers">{0:N0} участников отношения не загружены локально. Ссылки на них сохранены в списке; редактируйте с осторожностью.</sys:String>
+    <sys:String x:Key="Osm.Relation.MemberNotDownloaded">Не загружен локально</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadMissingMembers">Загрузить отсутствующих участников</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadingMembers">Загрузка участников отношения...</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadResult">Загружено объектов: {0:N0}; недоступных участников осталось: {1:N0}.</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadCanceled">Загрузка участников отменена.</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadFailed">Не удалось загрузить участников: {0}</sys:String>
     <sys:String x:Key="Osm.Relation.WayNodeCount">Узлов: {0:N0}</sys:String>
 
     <sys:String x:Key="MapLayer.Visibility.Hide">Скрыть</sys:String>

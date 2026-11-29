@@ -540,6 +540,8 @@
     <sys:String x:Key="Osm.Upload.DefaultComment.Add">添加缺失地图要素</sys:String>
     <sys:String x:Key="Osm.Upload.CommentRequired">请输入变更说明。</sys:String>
     <sys:String x:Key="Osm.Upload.NoChanges">当前没有可上传的变更。</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsWarning">有 {0:N0} 个待上传关系引用了本地未下载的 {1:N0} 个成员对象。上传前请确认成员列表完整。</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsConfirm">有 {0:N0} 个待上传关系包含 {1:N0} 个本地未下载的成员对象。请确认没有意外移除关系成员。仍要继续上传吗？</sys:String>
     <sys:String x:Key="Osm.Upload.SelectEditableFeature">请选择一个当前文档中的对象。删除项和共享节点不能在这里编辑原始 ID。</sys:String>
     <sys:String x:Key="Osm.Upload.EditRawIdTitle">编辑原始 ID</sys:String>
     <sys:String x:Key="Osm.Upload.MetadataUpdated">原始 OSM 元数据已更新，上传预览已刷新。</sys:String>
@@ -588,6 +590,13 @@
     <sys:String x:Key="Osm.Relation.CandidateType">对象类型</sys:String>
     <sys:String x:Key="Osm.Relation.Candidates">可选对象</sys:String>
     <sys:String x:Key="Osm.Relation.EmptySelection">请先选择一个要添加的对象。</sys:String>
+    <sys:String x:Key="Osm.Relation.IncompleteMembers">有 {0:N0} 个关系成员未下载到本地。当前列表仍保留这些成员引用，请谨慎更改。</sys:String>
+    <sys:String x:Key="Osm.Relation.MemberNotDownloaded">未下载到本地数据</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadMissingMembers">下载缺失成员</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadingMembers">正在下载关系成员...</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadResult">已下载 {0:N0} 个对象；仍有 {1:N0} 个成员不可用。</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadCanceled">成员下载已取消。</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadFailed">成员下载失败：{0}</sys:String>
     <sys:String x:Key="Osm.Relation.WayNodeCount">{0:N0} 个节点</sys:String>
 
     <sys:String x:Key="MapLayer.Visibility.Hide">隐藏</sys:String>

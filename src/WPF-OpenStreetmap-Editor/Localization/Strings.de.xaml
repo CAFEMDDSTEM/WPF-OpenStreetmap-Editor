@@ -582,6 +582,8 @@ Downloadseite öffnen?</sys:String>
     <sys:String x:Key="Osm.Upload.DefaultComment.Add">Fehlende Kartenfeatures hinzufügen</sys:String>
     <sys:String x:Key="Osm.Upload.CommentRequired">Geben Sie einen Änderungssatzkommentar ein.</sys:String>
     <sys:String x:Key="Osm.Upload.NoChanges">Es sind keine Änderungen zum Hochladen vorhanden.</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsWarning">{0:N0} hochzuladende Relationen verweisen auf {1:N0} lokal nicht heruntergeladene Mitgliedsobjekte. Prüfen Sie die Mitgliedschaften vor dem Hochladen.</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsConfirm">{0:N0} Relationen enthalten {1:N0} lokal nicht heruntergeladene Mitgliedsobjekte. Prüfen Sie, ob keine Relationsmitglieder versehentlich entfernt wurden. Trotzdem hochladen?</sys:String>
     <sys:String x:Key="Osm.Upload.SelectEditableFeature">Wählen Sie ein Objekt im aktuellen Dokument aus. Gelöschte Elemente und gemeinsam genutzte Knoten können hier nicht bearbeitet werden.</sys:String>
     <sys:String x:Key="Osm.Upload.EditRawIdTitle">Raw-ID bearbeiten</sys:String>
     <sys:String x:Key="Osm.Upload.MetadataUpdated">Raw-OSM-Metadaten wurden aktualisiert, und die Uploadvorschau wurde aktualisiert.</sys:String>
@@ -630,6 +632,13 @@ Vor dem Hochladen können Sie Objekte im aktuellen Dokument auswählen und deren
     <sys:String x:Key="Osm.Relation.CandidateType">Objekttyp</sys:String>
     <sys:String x:Key="Osm.Relation.Candidates">Verfügbare Objekte</sys:String>
     <sys:String x:Key="Osm.Relation.EmptySelection">Wählen Sie ein Objekt zum Hinzufügen aus.</sys:String>
+    <sys:String x:Key="Osm.Relation.IncompleteMembers">{0:N0} Relationsmitglieder wurden lokal nicht heruntergeladen. Ihre Verweise bleiben in dieser Liste erhalten; bearbeiten Sie sie mit Bedacht.</sys:String>
+    <sys:String x:Key="Osm.Relation.MemberNotDownloaded">Lokal nicht heruntergeladen</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadMissingMembers">Fehlende Mitglieder herunterladen</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadingMembers">Relationsmitglieder werden heruntergeladen...</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadResult">{0:N0} Objekte heruntergeladen; {1:N0} Mitglieder sind weiterhin nicht verfügbar.</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadCanceled">Der Download der Mitglieder wurde abgebrochen.</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadFailed">Download der Mitglieder fehlgeschlagen: {0}</sys:String>
     <sys:String x:Key="Osm.Relation.WayNodeCount">{0:N0} Knoten</sys:String>
 
     <sys:String x:Key="MapLayer.Visibility.Hide">Ausblenden</sys:String>

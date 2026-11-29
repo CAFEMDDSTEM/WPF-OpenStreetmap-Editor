@@ -47,6 +47,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
@@ -102,7 +103,14 @@
                     </Grid>
                 </StackPanel>
 
-                <StackPanel Grid.Row="5">
+                <TextBlock x:Name="IncompleteRelationsWarningTextBlock"
+                           Grid.Row="5"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource Theme.MutedTextBrush}"
+                           Margin="0,0,0,10"
+                           Visibility="Collapsed" />
+
+                <StackPanel Grid.Row="6">
                     <TextBlock Text="{services:Loc Osm.Upload.Source}" Margin="0,0,0,4" />
                     <ComboBox x:Name="SourceComboBox" IsEditable="True" MaxDropDownHeight="160" />
                     <TextBlock x:Name="SettingsTextBlock"
@@ -112,7 +120,7 @@
                 </StackPanel>
 
                 <TextBlock x:Name="StatusTextBlock"
-                           Grid.Row="6"
+                           Grid.Row="7"
                            TextWrapping="Wrap"
                            Foreground="{DynamicResource Theme.MutedTextBrush}"
                            Margin="0,10,0,0" />

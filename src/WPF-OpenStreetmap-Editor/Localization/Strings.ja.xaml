@@ -582,6 +582,8 @@
     <sys:String x:Key="Osm.Upload.DefaultComment.Add">不足している地図フィーチャを追加</sys:String>
     <sys:String x:Key="Osm.Upload.CommentRequired">変更セットのコメントを入力してください。</sys:String>
     <sys:String x:Key="Osm.Upload.NoChanges">アップロードする変更はありません。</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsWarning">アップロード対象の {0:N0} 件のリレーションに、ローカルで未ダウンロードのメンバーが {1:N0} 件あります。アップロード前にメンバーを確認してください。</sys:String>
+    <sys:String x:Key="Osm.Upload.IncompleteRelationsConfirm">{0:N0} 件のリレーションにローカルで未ダウンロードのメンバーが {1:N0} 件あります。メンバーを誤って削除していないか確認してください。それでもアップロードしますか？</sys:String>
     <sys:String x:Key="Osm.Upload.SelectEditableFeature">現在のドキュメント内のオブジェクトを選択してください。削除済み項目と共有ノードはここでは編集できません。</sys:String>
     <sys:String x:Key="Osm.Upload.EditRawIdTitle">未加工 ID の編集</sys:String>
     <sys:String x:Key="Osm.Upload.MetadataUpdated">未加工 OSM メタデータが更新され、アップロード プレビューが更新されました。</sys:String>
@@ -630,6 +632,13 @@
     <sys:String x:Key="Osm.Relation.CandidateType">オブジェクトの種類</sys:String>
     <sys:String x:Key="Osm.Relation.Candidates">利用可能なオブジェクト</sys:String>
     <sys:String x:Key="Osm.Relation.EmptySelection">追加するオブジェクトを選択してください。</sys:String>
+    <sys:String x:Key="Osm.Relation.IncompleteMembers">ローカルにダウンロードされていないリレーションメンバーが {0:N0} 件あります。この一覧では参照を保持しています。編集にはご注意ください。</sys:String>
+    <sys:String x:Key="Osm.Relation.MemberNotDownloaded">ローカルに未ダウンロード</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadMissingMembers">不足しているメンバーをダウンロード</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadingMembers">リレーションメンバーをダウンロード中...</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadResult">{0:N0} 件をダウンロードしました。{1:N0} 件のメンバーは引き続き取得できません。</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadCanceled">メンバーのダウンロードをキャンセルしました。</sys:String>
+    <sys:String x:Key="Osm.Relation.DownloadFailed">メンバーのダウンロードに失敗しました: {0}</sys:String>
     <sys:String x:Key="Osm.Relation.WayNodeCount">{0:N0} ノード</sys:String>
 
     <sys:String x:Key="MapLayer.Visibility.Hide">非表示</sys:String>

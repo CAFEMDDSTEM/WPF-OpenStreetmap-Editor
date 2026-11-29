@@ -3127,13 +3127,33 @@ public partial class MainWindow : Window {
         if (!EnsureSyncedDocument()) return;
         if (!_document!.Osm!.Relations.TryGetValue(feature.Osm.Id, out var relation)) return;
 
-        var window = new Views.RelationEditorWindow(_document, relation, relation.Members) { Owner = this };
+        var window = new Views.RelationEditorWindow(
+            _document,
+            relation,
+            relation.Members,
+            downloadMissingMembers: DownloadMissingRelationMembersAsync) { Owner = this };
         if (window.ShowDialog() != true) return;
         if (!Editor.Execute(new SetRelationMembersCommand(feature, window.Members))) return;
 
         RefreshFeatureList();
         UpdateVectorLayer();
         UpdateDocumentUi();
+    }
+
+    private async Task<OsmRelationMemberDownloadResult> DownloadMissingRelationMembersAsync(
+        OsmRelation relation,
+        CancellationToken ct) {
+        if (_document is null) throw new InvalidOperationException("No OSM document is open.");
+
+        var apiBaseUrl = _osmAccountStore.GetActive()?.ApiBaseUrl ?? OsmApiClient.DefaultApiBaseUrl;
+        var downloader = new OsmRelationMemberDownloadService(new OsmApiClient(OsmHttpClient));
+        var result = await downloader.DownloadMissingMembersAsync(_document, relation.Id, apiBaseUrl, ct);
+        if (result.DownloadedPrimitiveCount > 0) {
+            RefreshFeatureList();
+            UpdateVectorLayer();
+            UpdateDocumentUi();
+        }
+        return result;
     }
 
     private void CreateRelationFromSelection() {

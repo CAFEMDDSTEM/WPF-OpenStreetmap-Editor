@@ -16,6 +16,7 @@ public sealed class OsmApiClient(HttpClient httpClient) {
     public const double MaximumDownloadArea = 0.25;
     public const double MaximumOverpassDownloadArea = 25;
     private const long MaximumDownloadBytes = 128L * 1024 * 1024;
+    private const int MaximumIdsPerRequest = 170;
 
     public async Task<byte[]> DownloadMapAsync(string apiBaseUrl, GeoBounds bounds, CancellationToken ct = default) {
         return await DownloadMapAsync(apiBaseUrl, bounds, progress: null, ct);
@@ -52,6 +53,131 @@ public sealed class OsmApiClient(HttpClient httpClient) {
                 throw new OsmDownloadFallbackException(ex, fallbackError);
             }
         }
+    }
+
+    public async Task<OsmPrimitiveDownloadResult> DownloadPrimitivesAsync(
+        string apiBaseUrl,
+        IEnumerable<OsmRelationMember> requestedMembers,
+        CancellationToken ct = default) {
+        ArgumentNullException.ThrowIfNull(requestedMembers);
+        var requested = requestedMembers
+            .Where(static member => member.Id > 0)
+            .Select(static member => (member.Type, member.Id))
+            .Distinct()
+            .ToList();
+        if (requested.Count == 0) return new OsmPrimitiveDownloadResult("<osm version=\"0.6\" />", []);
+
+        var downloaded = new Dictionary<(OsmRelationMemberType Type, long Id), XElement>();
+        var missing = new HashSet<(OsmRelationMemberType Type, long Id)>();
+        foreach (var type in Enum.GetValues<OsmRelationMemberType>()) {
+            await FetchPrimitiveIdsAsync(
+                apiBaseUrl,
+                type,
+                requested.Where(item => item.Type == type).Select(static item => item.Id),
+                downloaded,
+                missing,
+                ct);
+        }
+
+        var wayNodeIds = downloaded
+            .Where(static item => item.Key.Type == OsmRelationMemberType.Way)
+            .SelectMany(static item => item.Value.Elements("nd"))
+            .Select(static element => long.TryParse(element.Attribute("ref")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : 0)
+            .Where(static id => id > 0)
+            .Distinct()
+            .ToList();
+        await FetchPrimitiveIdsAsync(apiBaseUrl, OsmRelationMemberType.Node, wayNodeIds, downloaded, missing, ct);
+
+        var root = new XElement("osm", new XAttribute("version", "0.6"), new XAttribute("generator", "WPF-OpenStreetmap-Editor"));
+        foreach (var primitive in downloaded.Values) root.Add(new XElement(primitive));
+        return new OsmPrimitiveDownloadResult(new XDocument(root).ToString(), missing
+            .Select(static item => new OsmRelationMember(item.Type, item.Id, ""))
+            .ToList());
+    }
+
+    private async Task FetchPrimitiveIdsAsync(
+        string apiBaseUrl,
+        OsmRelationMemberType type,
+        IEnumerable<long> ids,
+        Dictionary<(OsmRelationMemberType Type, long Id), XElement> downloaded,
+        ISet<(OsmRelationMemberType Type, long Id)> missing,
+        CancellationToken ct) {
+        var uniqueIds = ids.Where(static id => id > 0).Distinct().ToList();
+        for (var offset = 0; offset < uniqueIds.Count; offset += MaximumIdsPerRequest) {
+            ct.ThrowIfCancellationRequested();
+            var batch = uniqueIds.Skip(offset).Take(MaximumIdsPerRequest).ToList();
+            try {
+                var pluralType = type switch {
+                    OsmRelationMemberType.Node => "nodes",
+                    OsmRelationMemberType.Way => "ways",
+                    OsmRelationMemberType.Relation => "relations",
+                    _ => throw new ArgumentOutOfRangeException(nameof(type))
+                };
+                var query = string.Join(',', batch);
+                var bytes = await DownloadPrimitiveResponseAsync(
+                    CreateUri(apiBaseUrl, $"api/0.6/{pluralType}?{pluralType}={query}"),
+                    ct);
+                var settings = new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null };
+                using var stream = new MemoryStream(bytes, writable: false);
+                using var reader = System.Xml.XmlReader.Create(stream, settings);
+                var response = XDocument.Load(reader);
+                foreach (var element in response.Root?.Elements() ?? []) {
+                    if (!TryParsePrimitiveIdentity(element, out var primitiveType, out var id)) continue;
+                    downloaded[(primitiveType, id)] = new XElement(element);
+                }
+            } catch (OsmApiException ex) when (ex.ResponseStatusCode == HttpStatusCode.NotFound && batch.Count > 1) {
+                var middle = batch.Count / 2;
+                await FetchPrimitiveIdsAsync(apiBaseUrl, type, batch.Take(middle), downloaded, missing, ct);
+                await FetchPrimitiveIdsAsync(apiBaseUrl, type, batch.Skip(middle), downloaded, missing, ct);
+            } catch (OsmApiException ex) when (ex.ResponseStatusCode == HttpStatusCode.NotFound && batch.Count == 1) {
+                missing.Add((type, batch[0]));
+            }
+        }
+    }
+
+    private async Task<byte[]> DownloadPrimitiveResponseAsync(Uri uri, CancellationToken ct) {
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        request.Headers.UserAgent.ParseAdd("WPF-OpenStreetmap-Editor/0.1");
+        using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (response.Content.Headers.ContentLength > MaximumDownloadBytes) {
+            throw new SpatialDataLimitException("OSM 成员下载响应超过 128 MB 安全上限。");
+        }
+
+        await using var input = await response.Content.ReadAsStreamAsync(ct);
+        using var output = new MemoryStream();
+        var buffer = new byte[81920];
+        while (true) {
+            var read = await input.ReadAsync(buffer, ct);
+            if (read == 0) break;
+            if (output.Length + read > MaximumDownloadBytes) {
+                throw new SpatialDataLimitException("OSM 成员下载响应超过 128 MB 安全上限。");
+            }
+            await output.WriteAsync(buffer.AsMemory(0, read), ct);
+        }
+
+        if (!response.IsSuccessStatusCode) {
+            throw new OsmApiException(response.StatusCode, Encoding.UTF8.GetString(output.ToArray()));
+        }
+        return output.ToArray();
+    }
+
+    private static bool TryParsePrimitiveIdentity(XElement element, out OsmRelationMemberType type, out long id) {
+        type = element.Name.LocalName switch {
+            "node" => OsmRelationMemberType.Node,
+            "way" => OsmRelationMemberType.Way,
+            "relation" => OsmRelationMemberType.Relation,
+            _ => (OsmRelationMemberType)(-1)
+        };
+        if (!Enum.IsDefined(type)) {
+            id = 0;
+            return false;
+        }
+
+        return long.TryParse(
+            element.Attribute("id")?.Value,
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out id);
     }
 
     private async Task<byte[]> DownloadResponseAsync(Uri uri, CancellationToken ct) {
@@ -303,6 +429,8 @@ public sealed class OsmApiClient(HttpClient httpClient) {
         return new Uri(baseUri, relativePath);
     }
 }
+
+public sealed record OsmPrimitiveDownloadResult(string Xml, IReadOnlyList<OsmRelationMember> MissingMembers);
 
 public enum OsmDownloadStage {
     StandardApi,
