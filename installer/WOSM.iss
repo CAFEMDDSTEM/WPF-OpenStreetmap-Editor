@@ -50,7 +50,7 @@ UninstallDisplayIcon={app}\WPF-OpenStreetmap-Editor.exe
 VersionInfoCompany=CAFEMDDSTEM
 VersionInfoDescription=WOSM (WPF OpenStreetMap Editor) installer
 VersionInfoProductName=WOSM
-VersionInfoProductVersion={#AppVersion}
+VersionInfoProductVersion={#VersionInfoVersion}
 VersionInfoVersion={#VersionInfoVersion}
 
 [Languages]
