@@ -156,6 +156,25 @@
                     <iconPacks:PackIconLucide Kind="Trash2" Width="18" Height="18" />
                 </Button>
                 <Separator Width="1" Height="24" Margin="6,0" Background="{DynamicResource Theme.BorderBrush}" />
+                <Button Width="34" Height="34" Margin="2" Padding="0" Click="OrthogonalizeSelected_Click" ToolTip="{services:Loc Main.Menu.OrthogonalizeSelected}" AutomationProperties.Name="{services:Loc Main.Menu.OrthogonalizeSelected}">
+                    <iconPacks:PackIconLucide Kind="Square" Width="18" Height="18" />
+                </Button>
+                <Button Width="34" Height="34" Margin="2" Padding="0" Click="AlignInCircle_Click" ToolTip="{services:Loc Main.Align.Circle}" AutomationProperties.Name="{services:Loc Main.Align.Circle}">
+                    <iconPacks:PackIconLucide Kind="Circle" Width="18" Height="18" />
+                </Button>
+                <Button Width="34" Height="34" Margin="2" Padding="0" Click="AlignInLine_Click" ToolTip="{services:Loc Main.Align.Line}" AutomationProperties.Name="{services:Loc Main.Align.Line}">
+                    <iconPacks:PackIconLucide Kind="Spline" Width="18" Height="18" />
+                </Button>
+                <Button Width="34" Height="34" Margin="2" Padding="0" Click="DistributeVertices_Click" ToolTip="{services:Loc Main.Align.Distribute}" AutomationProperties.Name="{services:Loc Main.Align.Distribute}">
+                    <iconPacks:PackIconLucide Kind="AlignHorizontalDistributeCenter" Width="18" Height="18" />
+                </Button>
+                <Button Width="34" Height="34" Margin="2" Padding="0" Click="MirrorSelected_Click" ToolTip="{services:Loc Main.Align.Mirror}" AutomationProperties.Name="{services:Loc Main.Align.Mirror}">
+                    <iconPacks:PackIconLucide Kind="FlipHorizontal" Width="18" Height="18" />
+                </Button>
+                <Button Width="34" Height="34" Margin="2" Padding="0" Click="CreateCircle_Click" ToolTip="{services:Loc Main.Align.CreateCircle}" AutomationProperties.Name="{services:Loc Main.Align.CreateCircle}">
+                    <iconPacks:PackIconLucide Kind="CirclePlus" Width="18" Height="18" />
+                </Button>
+                <Separator Width="1" Height="24" Margin="6,0" Background="{DynamicResource Theme.BorderBrush}" />
                 <Button Width="34" Height="34" Margin="2" Padding="0" Click="OsmDownload_Click" ToolTip="{services:Loc Osm.Download.Title}" AutomationProperties.Name="{services:Loc Osm.Download.Title}">
                     <iconPacks:PackIconLucide Kind="Download" Width="18" Height="18" />
                 </Button>
