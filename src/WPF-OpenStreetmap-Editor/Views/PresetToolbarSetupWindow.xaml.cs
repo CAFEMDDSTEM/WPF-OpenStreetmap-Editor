@@ -30,6 +30,7 @@ public partial class PresetToolbarSetupWindow : Window {
         public TagPresetGroup? Group { get; init; }
         public TagPreset? Preset { get; init; }
         public List<PresetTreeNode> Children { get; } = [];
+        public bool ChildrenLoaded { get; set; }
     }
 
     private sealed class PinnedEntry {
@@ -39,9 +40,20 @@ public partial class PresetToolbarSetupWindow : Window {
 
     private void BuildTree() {
         foreach (var group in _presets.RootGroups) {
-            PresetTree.Items.Add(ToTreeViewItem(CreateGroupNode(group)));
+            var item = ToTreeViewItem(CreateGroupNode(group));
+            PresetTree.Items.Add(item);
+            item.IsExpanded = true;
         }
-        PresetTree.ExpandAllNodes();
+    }
+
+    private void PresetTreeItem_Expanded(object sender, RoutedEventArgs e) {
+        if (sender is not TreeViewItem { Tag: PresetTreeNode node } item || node.ChildrenLoaded) return;
+
+        item.Items.Clear();
+        foreach (var child in node.Children) {
+            item.Items.Add(ToTreeViewItem(child));
+        }
+        node.ChildrenLoaded = true;
     }
 
     private PresetTreeNode CreateGroupNode(TagPresetGroup group) {
@@ -61,7 +73,7 @@ public partial class PresetToolbarSetupWindow : Window {
         return node;
     }
 
-    private static TreeViewItem ToTreeViewItem(PresetTreeNode node) {
+    private TreeViewItem ToTreeViewItem(PresetTreeNode node) {
         var item = new TreeViewItem { Tag = node };
         var header = new StackPanel { Orientation = Orientation.Horizontal };
         var iconKind = PresetIconCatalog.Resolve(
@@ -79,8 +91,9 @@ public partial class PresetToolbarSetupWindow : Window {
         }
         header.Children.Add(new TextBlock { Text = node.Display, VerticalAlignment = VerticalAlignment.Center });
         item.Header = header;
-        foreach (var child in node.Children) {
-            item.Items.Add(ToTreeViewItem(child));
+        if (node.Children.Count > 0) {
+            item.Items.Add(new TreeViewItem());
+            item.Expanded += PresetTreeItem_Expanded;
         }
         return item;
     }
@@ -157,24 +170,5 @@ public partial class PresetToolbarSetupWindow : Window {
         Result = _buttons;
         Changed = true;
         DialogResult = true;
-    }
-}
-
-internal static class TreeViewExtensions {
-    public static void ExpandAllNodes(this ItemsControl itemsControl) {
-        foreach (var item in itemsControl.Items) {
-            if (item is TreeViewItem treeViewItem) {
-                ExpandTreeItem(treeViewItem);
-            }
-        }
-    }
-
-    private static void ExpandTreeItem(TreeViewItem item) {
-        item.IsExpanded = true;
-        foreach (var child in item.Items) {
-            if (child is TreeViewItem treeViewItem) {
-                ExpandTreeItem(treeViewItem);
-            }
-        }
     }
 }
