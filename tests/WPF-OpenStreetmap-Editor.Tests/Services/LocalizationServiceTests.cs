@@ -6,7 +6,8 @@ using WPF_OpenStreetmap_Editor.Services;
 namespace WPF_OpenStreetmap_Editor.Tests.Services;
 
 public sealed class LocalizationServiceTests {
-    private static readonly string[] LanguageIds = ["en", "zh-Hans", "zh-Hant", "ja", "de"];
+    private static readonly string[] CompleteLanguageIds = ["en", "zh-Hans", "zh-Hant", "ja", "de"];
+    private static readonly string[] AddedLanguageIds = ["uk", "be", "ce", "sr"];
 
     [Theory]
     [InlineData(null, LocalizationService.SystemLanguageId)]
@@ -18,9 +19,22 @@ public sealed class LocalizationServiceTests {
     [InlineData("zh-TW", "zh-Hant")]
     [InlineData("ja-JP", "ja")]
     [InlineData("de-DE", "de")]
+    [InlineData("uk-UA", "uk")]
+    [InlineData("be-BY", "be")]
+    [InlineData("ce-RU", "ce")]
+    [InlineData("sr-RS", "sr")]
+    [InlineData("sr-Cyrl-RS", "sr")]
+    [InlineData("sr-Latn-RS", "sr")]
     [InlineData("fr-FR", LocalizationService.SystemLanguageId)]
     public void NormalizeLanguageId_MapsSupportedAliases(string? languageId, string expected) {
         Assert.Equal(expected, LocalizationService.NormalizeLanguageId(languageId));
+    }
+
+    [Fact]
+    public void Languages_ContainsNewLocaleOptions() {
+        var languageIds = LocalizationService.Instance.Languages.Select(static language => language.Id).ToArray();
+
+        Assert.All(AddedLanguageIds, languageId => Assert.Contains(languageId, languageIds));
     }
 
     [Theory]
@@ -30,6 +44,11 @@ public sealed class LocalizationServiceTests {
     [InlineData("zh-HK", "zh-Hant")]
     [InlineData("ja-JP", "ja")]
     [InlineData("de-DE", "de")]
+    [InlineData("uk-UA", "uk")]
+    [InlineData("be-BY", "be")]
+    [InlineData("ce-RU", "ce")]
+    [InlineData("sr-RS", "sr")]
+    [InlineData("sr-Latn-RS", "sr")]
     [InlineData("fr-FR", "en")]
     public void ResolveSystemLanguageId_MapsSupportedCultures(string cultureName, string expected) {
         Assert.Equal(expected, LocalizationService.ResolveSystemLanguageId(CultureInfo.GetCultureInfo(cultureName)));
@@ -58,7 +77,7 @@ public sealed class LocalizationServiceTests {
         var english = ReadResourceStrings("en");
         Assert.NotEmpty(english);
 
-        foreach (var languageId in LanguageIds) {
+        foreach (var languageId in CompleteLanguageIds) {
             var strings = ReadResourceStrings(languageId);
 
             Assert.Equal(english.Keys.Order(), strings.Keys.Order());
@@ -70,13 +89,39 @@ public sealed class LocalizationServiceTests {
     public void ResourceDictionaries_PreserveFormatPlaceholders() {
         var english = ReadResourceStrings("en");
 
-        foreach (var languageId in LanguageIds.Where(static id => id != "en")) {
+        foreach (var languageId in CompleteLanguageIds.Where(static id => id != "en")) {
             var strings = ReadResourceStrings(languageId);
             foreach (var (key, value) in english) {
                 Assert.Equal(GetFormatPlaceholders(value), GetFormatPlaceholders(strings[key]));
             }
         }
     }
+
+    [Theory]
+    [MemberData(nameof(AddedLanguageIdsData))]
+    public void AddedLanguageResources_ContainLocalizedCoreStrings(string languageId) {
+        var strings = ReadResourceStrings(languageId);
+        var languageNameKey = languageId switch {
+            "uk" => "Language.Ukrainian",
+            "be" => "Language.Belarusian",
+            "ce" => "Language.Chechen",
+            "sr" => "Language.Serbian",
+            _ => throw new ArgumentOutOfRangeException(nameof(languageId))
+        };
+        var english = ReadResourceStrings("en");
+
+        Assert.NotEmpty(strings);
+        Assert.False(string.IsNullOrWhiteSpace(strings["Language.System"]));
+        Assert.False(string.IsNullOrWhiteSpace(strings[languageNameKey]));
+        Assert.NotEqual(english["Main.Menu.File"], strings["Main.Menu.File"]);
+        foreach (var (key, value) in strings) {
+            if (english.ContainsKey(key)) {
+                Assert.Equal(GetFormatPlaceholders(english[key]), GetFormatPlaceholders(value));
+            }
+        }
+    }
+
+    public static IEnumerable<object[]> AddedLanguageIdsData => AddedLanguageIds.Select(static id => new object[] { id });
 
     private static Dictionary<string, string> ReadResourceStrings(string languageId) {
         var path = Path.Combine(GetRepositoryRoot(), "src", "WPF-OpenStreetmap-Editor", "Localization", $"Strings.{languageId}.xaml");

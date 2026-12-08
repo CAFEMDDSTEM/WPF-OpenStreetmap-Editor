@@ -578,7 +578,11 @@ public partial class SettingsWindow : Window {
                 new LanguageOption("zh-Hant", L.GetString("Language.TraditionalChinese")),
                 new LanguageOption("ja", L.GetString("Language.Japanese")),
                 new LanguageOption("de", L.GetString("Language.German")),
-                new LanguageOption("ru", L.GetString("Language.Russian"))
+                new LanguageOption("ru", L.GetString("Language.Russian")),
+                new LanguageOption("uk", "Українська"),
+                new LanguageOption("be", "Беларуская"),
+                new LanguageOption("ce", "Нохчийн мотт"),
+                new LanguageOption("sr", "Српски")
             };
             LanguageComboBox.ItemsSource = languages;
             LanguageComboBox.SelectedItem = languages.First(language => language.Id == selectedId);

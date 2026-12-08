@@ -29,7 +29,19 @@ public sealed class LocalizationService : INotifyPropertyChanged {
             ["de"] = "de",
             ["de-DE"] = "de",
             ["ru"] = "ru",
-            ["ru-RU"] = "ru"
+            ["ru-RU"] = "ru",
+            ["uk"] = "uk",
+            ["uk-UA"] = "uk",
+            ["be"] = "be",
+            ["be-BY"] = "be",
+            ["ce"] = "ce",
+            ["ce-RU"] = "ce",
+            ["sr"] = "sr",
+            ["sr-RS"] = "sr",
+            ["sr-Cyrl"] = "sr",
+            ["sr-Cyrl-RS"] = "sr",
+            ["sr-Latn"] = "sr",
+            ["sr-Latn-RS"] = "sr"
         };
     private static readonly IReadOnlyDictionary<string, string> HeadlessEnglishStrings =
         new Dictionary<string, string>(StringComparer.Ordinal) {
@@ -175,7 +187,11 @@ public sealed class LocalizationService : INotifyPropertyChanged {
         new("zh-Hant", "繁體中文"),
         new("ja", "日本語"),
         new("de", "Deutsch"),
-        new("ru", "Русский")
+        new("ru", "Русский"),
+        new("uk", "Українська"),
+        new("be", "Беларуская"),
+        new("ce", "Нохчийн мотт"),
+        new("sr", "Српски")
     ];
 
     public string LanguageId => _languageId;
@@ -253,6 +269,10 @@ public sealed class LocalizationService : INotifyPropertyChanged {
         if (name.StartsWith("ja", StringComparison.OrdinalIgnoreCase)) return "ja";
         if (name.StartsWith("de", StringComparison.OrdinalIgnoreCase)) return "de";
         if (name.StartsWith("ru", StringComparison.OrdinalIgnoreCase)) return "ru";
+        if (name.StartsWith("uk", StringComparison.OrdinalIgnoreCase)) return "uk";
+        if (name.StartsWith("be", StringComparison.OrdinalIgnoreCase)) return "be";
+        if (name.StartsWith("ce", StringComparison.OrdinalIgnoreCase)) return "ce";
+        if (name.StartsWith("sr", StringComparison.OrdinalIgnoreCase)) return "sr";
         return "en";
     }
 

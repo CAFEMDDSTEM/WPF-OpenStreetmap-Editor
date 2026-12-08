@@ -1,0 +1,30 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="Language.System">Системан гӀирс лелайе</sys:String>
+    <sys:String x:Key="Language.English">Английски мотт</sys:String>
+    <sys:String x:Key="Language.SimplifiedChinese">Китайски мотт (йоза)</sys:String>
+    <sys:String x:Key="Language.TraditionalChinese">Китайски мотт (традиционни)</sys:String>
+    <sys:String x:Key="Language.Japanese">Японски мотт</sys:String>
+    <sys:String x:Key="Language.German">Немецки мотт</sys:String>
+    <sys:String x:Key="Language.Russian">Оьрсийн мотт</sys:String>
+    <sys:String x:Key="Language.Ukrainian">Украински мотт</sys:String>
+    <sys:String x:Key="Language.Belarusian">Белорусски мотт</sys:String>
+    <sys:String x:Key="Language.Chechen">Нохчийн мотт</sys:String>
+    <sys:String x:Key="Language.Serbian">Сербски мотт</sys:String>
+    <sys:String x:Key="Common.SaveFailed">Could not save changes: {0}</sys:String>
+    <sys:String x:Key="Common.Add">ТӀетаӀе</sys:String>
+    <sys:String x:Key="Common.Delete">ДӀадайта</sys:String>
+    <sys:String x:Key="Common.Save">ДӀаязде</sys:String>
+    <sys:String x:Key="Common.Settings">Тохкамаш</sys:String>
+    <sys:String x:Key="Main.Menu.File">Файл</sys:String>
+    <sys:String x:Key="Main.Menu.New">Керла</sys:String>
+    <sys:String x:Key="Main.Menu.Open">Оттаде</sys:String>
+    <sys:String x:Key="Main.Menu.View">Хьажа</sys:String>
+    <sys:String x:Key="Main.Menu.Tools">ГӀирс</sys:String>
+    <sys:String x:Key="Main.Menu.Layers">ТӀаьхьенаш</sys:String>
+    <sys:String x:Key="Settings.Language">Мотт</sys:String>
+    <sys:String x:Key="Settings.InterfaceLanguage">Программин мотт</sys:String>
+    <sys:String x:Key="Osm.Download.Title">OpenStreetMap тӀера дӀаязде</sys:String>
+    <sys:String x:Key="Osm.Upload.Title">OpenStreetMap чу дӀаязде</sys:String>
+</ResourceDictionary>
