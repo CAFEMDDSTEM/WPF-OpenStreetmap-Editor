@@ -48,15 +48,18 @@ public static class TileDiskCache {
         try {
             var cutoff = (nowUtc ?? DateTime.UtcNow) - maxAge;
             var files = EnumerateFiles(cacheRoot);
-            foreach (var file in files.Where(file => file.LastWriteTimeUtc < cutoff)) {
-                TryDelete(file.FullName);
+            var remainingFiles = new List<CachedFile>(files.Count);
+            long totalBytes = 0;
+            foreach (var file in files) {
+                if (file.LastWriteTimeUtc < cutoff && TryDelete(file.Path)) continue;
+
+                remainingFiles.Add(file);
+                totalBytes = checked(totalBytes + file.Length);
             }
 
-            files = EnumerateFiles(cacheRoot);
-            var totalBytes = files.Sum(static file => file.Length);
-            foreach (var file in files.OrderBy(static file => file.LastWriteTimeUtc)) {
+            foreach (var file in remainingFiles.OrderBy(static file => file.LastWriteTimeUtc)) {
                 if (totalBytes <= maxBytes) break;
-                if (!TryDelete(file.FullName)) continue;
+                if (!TryDelete(file.Path)) continue;
 
                 totalBytes -= file.Length;
             }
@@ -67,17 +70,28 @@ public static class TileDiskCache {
         }
     }
 
-    private static List<FileInfo> EnumerateFiles(string cacheRoot) {
+    private static List<CachedFile> EnumerateFiles(string cacheRoot) {
         var options = new EnumerationOptions {
             IgnoreInaccessible = true,
             RecurseSubdirectories = true,
             AttributesToSkip = FileAttributes.ReparsePoint
         };
-        return Directory.EnumerateFiles(cacheRoot, "*", options)
-            .Select(static path => new FileInfo(path))
-            .Where(static file => file.Exists)
-            .ToList();
+        var files = new List<CachedFile>();
+        foreach (var path in Directory.EnumerateFiles(cacheRoot, "*", options)) {
+            var info = new FileInfo(path);
+            try {
+                files.Add(new CachedFile(path, info.Length, info.LastWriteTimeUtc));
+            } catch (FileNotFoundException) {
+                // Tile files may be removed while maintenance snapshots the cache.
+            } catch (DirectoryNotFoundException) {
+                // A parent directory may be removed by concurrent cache maintenance.
+            }
+        }
+
+        return files;
     }
+
+    private readonly record struct CachedFile(string Path, long Length, DateTime LastWriteTimeUtc);
 
     private static bool TryDelete(string path) {
         try {
