@@ -95,6 +95,32 @@ public sealed class OsmApiClient(HttpClient httpClient) {
             .ToList());
     }
 
+    public async Task<string> DownloadChangesetAsync(string apiBaseUrl, long changesetId, CancellationToken ct = default) {
+        if (changesetId <= 0) throw new ArgumentOutOfRangeException(nameof(changesetId));
+        var bytes = await DownloadPrimitiveResponseAsync(
+            CreateUri(apiBaseUrl, $"api/0.6/changeset/{changesetId}/download"),
+            ct);
+        return Encoding.UTF8.GetString(bytes);
+    }
+
+    public async Task<string> DownloadPrimitiveHistoryAsync(
+        string apiBaseUrl,
+        OsmRelationMemberType type,
+        long id,
+        CancellationToken ct = default) {
+        if (id <= 0) throw new ArgumentOutOfRangeException(nameof(id));
+        var primitiveType = type switch {
+            OsmRelationMemberType.Node => "node",
+            OsmRelationMemberType.Way => "way",
+            OsmRelationMemberType.Relation => "relation",
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
+        var bytes = await DownloadPrimitiveResponseAsync(
+            CreateUri(apiBaseUrl, $"api/0.6/{primitiveType}/{id}/history"),
+            ct);
+        return Encoding.UTF8.GetString(bytes);
+    }
+
     private async Task FetchPrimitiveIdsAsync(
         string apiBaseUrl,
         OsmRelationMemberType type,
@@ -125,11 +151,11 @@ public sealed class OsmApiClient(HttpClient httpClient) {
                     if (!TryParsePrimitiveIdentity(element, out var primitiveType, out var id)) continue;
                     downloaded[(primitiveType, id)] = new XElement(element);
                 }
-            } catch (OsmApiException ex) when (ex.ResponseStatusCode == HttpStatusCode.NotFound && batch.Count > 1) {
+            } catch (OsmApiException ex) when (IsMissingPrimitiveStatus(ex.ResponseStatusCode) && batch.Count > 1) {
                 var middle = batch.Count / 2;
                 await FetchPrimitiveIdsAsync(apiBaseUrl, type, batch.Take(middle), downloaded, missing, ct);
                 await FetchPrimitiveIdsAsync(apiBaseUrl, type, batch.Skip(middle), downloaded, missing, ct);
-            } catch (OsmApiException ex) when (ex.ResponseStatusCode == HttpStatusCode.NotFound && batch.Count == 1) {
+            } catch (OsmApiException ex) when (IsMissingPrimitiveStatus(ex.ResponseStatusCode) && batch.Count == 1) {
                 missing.Add((type, batch[0]));
             }
         }
@@ -244,13 +270,43 @@ public sealed class OsmApiClient(HttpClient httpClient) {
         return await CreateChangesetAsync(apiBaseUrl, credential, comment, source: null, reviewRequested: false, ct);
     }
 
-    public async Task<long> CreateChangesetAsync(
+    public Task<long> CreateChangesetAsync(
         string apiBaseUrl,
         OsmAccountCredential credential,
         string comment,
         string? source = null,
         bool reviewRequested = false,
         CancellationToken ct = default) {
+        return CreateChangesetCoreAsync(apiBaseUrl, credential, comment, source, reviewRequested, null, ct);
+    }
+
+    public Task<long> CreateRevertChangesetAsync(
+        string apiBaseUrl,
+        OsmAccountCredential credential,
+        long revertedChangesetId,
+        string comment,
+        CancellationToken ct = default) {
+        if (revertedChangesetId <= 0) throw new ArgumentOutOfRangeException(nameof(revertedChangesetId));
+        return CreateChangesetCoreAsync(
+            apiBaseUrl,
+            credential,
+            comment,
+            source: null,
+            reviewRequested: false,
+            new Dictionary<string, string>(StringComparer.Ordinal) {
+                ["reverts"] = revertedChangesetId.ToString(CultureInfo.InvariantCulture)
+            },
+            ct);
+    }
+
+    private async Task<long> CreateChangesetCoreAsync(
+        string apiBaseUrl,
+        OsmAccountCredential credential,
+        string comment,
+        string? source,
+        bool reviewRequested,
+        IReadOnlyDictionary<string, string>? additionalTags,
+        CancellationToken ct) {
         var createdBy = $"WPF-OpenStreetmap-Editor-{HelpContentService.GetVersionText(typeof(OsmApiClient).Assembly)}";
         var changeset = new XElement(
             "changeset",
@@ -261,6 +317,11 @@ public sealed class OsmApiClient(HttpClient httpClient) {
         }
         if (reviewRequested) {
             changeset.Add(new XElement("tag", new XAttribute("k", "review_requested"), new XAttribute("v", "yes")));
+        }
+        if (additionalTags is not null) {
+            foreach (var (key, value) in additionalTags) {
+                changeset.Add(new XElement("tag", new XAttribute("k", key), new XAttribute("v", value)));
+            }
         }
 
         var body = new XDocument(new XElement("osm", changeset)).ToString();
@@ -375,6 +436,10 @@ public sealed class OsmApiClient(HttpClient httpClient) {
 
     private static double GetArea(GeoBounds bounds) {
         return (bounds.MaxLongitude - bounds.MinLongitude) * (bounds.MaxLatitude - bounds.MinLatitude);
+    }
+
+    private static bool IsMissingPrimitiveStatus(HttpStatusCode statusCode) {
+        return statusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone;
     }
 
     private static bool CanFallbackToOverpass(HttpStatusCode? statusCode) {

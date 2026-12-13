@@ -1,0 +1,142 @@
+<Window x:Class="WPF_OpenStreetmap_Editor.Views.ThemeEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:WPF_OpenStreetmap_Editor.Services"
+        Title="{services:Loc Settings.ThemeEditorTitle}"
+        Width="680" Height="720" MinWidth="560" MinHeight="520"
+        Background="{DynamicResource Theme.WindowBackgroundBrush}"
+        Foreground="{DynamicResource Theme.TextBrush}"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="{services:Loc Settings.ThemeName}" VerticalAlignment="Center" Margin="0,0,10,8" />
+                    <TextBox x:Name="NameTextBox" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8" />
+                    <TextBlock Grid.Row="1" Text="{services:Loc Settings.ThemeAuthor}" VerticalAlignment="Center" Margin="0,0,10,8" />
+                    <TextBox x:Name="AuthorTextBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" />
+                    <TextBlock Grid.Row="2" Text="{services:Loc Settings.ThemeBase}" VerticalAlignment="Center" Margin="0,0,10,8" />
+                    <ComboBox x:Name="BaseThemeComboBox" Grid.Row="2" Grid.Column="1" SelectedValuePath="Tag" Margin="0,0,0,8">
+                        <ComboBoxItem Content="{services:Loc Settings.ThemeBaseLight}" Tag="light" />
+                        <ComboBoxItem Content="{services:Loc Settings.ThemeBaseDark}" Tag="dark" />
+                    </ComboBox>
+                    <TextBlock Grid.Row="3" Text="{services:Loc Settings.ThemeFontFamily}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <ComboBox x:Name="FontFamilyComboBox" Grid.Row="3" Grid.Column="1" IsEditable="True" />
+                </Grid>
+
+                <TextBlock Text="{services:Loc Settings.ThemeColors}"
+                           FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <TextBlock Text="{services:Loc Settings.ThemeColorFormat}"
+                           Foreground="{DynamicResource Theme.MutedTextBrush}"
+                           TextWrapping="Wrap" Margin="0,0,0,8" />
+                <ItemsControl x:Name="ColorFieldsItemsControl">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="40" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <TextBox Grid.Column="1"
+                                         Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                         TextChanged="ColorValueTextBox_TextChanged" />
+                                <Button Grid.Column="2"
+                                        Width="32" Height="24" Padding="2"
+                                        Click="ChooseColor_Click"
+                                        ToolTip="{Binding Label}"
+                                        AutomationProperties.Name="{Binding Label}">
+                                    <Border Background="{Binding PreviewBrush}"
+                                            BorderBrush="{DynamicResource Theme.BorderBrush}"
+                                            BorderThickness="1" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="{services:Loc Settings.ThemeCancel}" IsCancel="True" MinWidth="90" Margin="0,0,8,0" />
+            <Button Content="{services:Loc Settings.ThemeSave}" IsDefault="True" MinWidth="90" Click="Save_Click" />
+        </StackPanel>
+        <Popup x:Name="ColorPickerPopup"
+               Placement="Bottom"
+               AllowsTransparency="True"
+               StaysOpen="False"
+               PopupAnimation="Fade">
+            <Border Background="{DynamicResource Theme.SurfaceBrush}"
+                    BorderBrush="{DynamicResource Theme.BorderBrush}"
+                    BorderThickness="1" CornerRadius="4" Padding="10">
+                <StackPanel Width="260">
+                    <Border x:Name="ColorPickerPreview"
+                            Height="30" Margin="0,0,0,8"
+                            BorderBrush="{DynamicResource Theme.BorderBrush}"
+                            BorderThickness="1" />
+                    <Grid x:Name="HueSpectrumBar" Height="22" Margin="0,0,0,8" Cursor="Hand"
+                          MouseLeftButtonDown="HueSpectrumBar_MouseLeftButtonDown"
+                          MouseMove="HueSpectrumBar_MouseMove"
+                          MouseLeftButtonUp="HueSpectrumBar_MouseLeftButtonUp">
+                        <Border BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="1" CornerRadius="2">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                    <GradientStop Color="#FFFF0000" Offset="0" />
+                                    <GradientStop Color="#FFFFFF00" Offset="0.167" />
+                                    <GradientStop Color="#FF00FF00" Offset="0.333" />
+                                    <GradientStop Color="#FF00FFFF" Offset="0.5" />
+                                    <GradientStop Color="#FF0000FF" Offset="0.667" />
+                                    <GradientStop Color="#FFFF00FF" Offset="0.833" />
+                                    <GradientStop Color="#FFFF0000" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                    </Grid>
+                    <Grid x:Name="ShadeSpectrumBar" Height="22" Margin="0,0,0,8" Cursor="Hand"
+                          MouseLeftButtonDown="ShadeSpectrumBar_MouseLeftButtonDown"
+                          MouseMove="ShadeSpectrumBar_MouseMove"
+                          MouseLeftButtonUp="ShadeSpectrumBar_MouseLeftButtonUp">
+                        <Border x:Name="ShadeSpectrumVisual"
+                                BorderBrush="{DynamicResource Theme.BorderBrush}"
+                                BorderThickness="1" CornerRadius="2" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="32" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="R" VerticalAlignment="Center" />
+                        <Slider x:Name="RedSlider" Grid.Column="1" Minimum="0" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ColorChannelSlider_ValueChanged" />
+                        <TextBlock x:Name="RedValueTextBlock" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Text="G" VerticalAlignment="Center" />
+                        <Slider x:Name="GreenSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ColorChannelSlider_ValueChanged" />
+                        <TextBlock x:Name="GreenValueTextBlock" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="2" Text="B" VerticalAlignment="Center" />
+                        <Slider x:Name="BlueSlider" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ColorChannelSlider_ValueChanged" />
+                        <TextBlock x:Name="BlueValueTextBlock" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</Window>

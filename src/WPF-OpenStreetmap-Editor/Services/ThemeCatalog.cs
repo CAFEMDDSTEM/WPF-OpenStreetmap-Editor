@@ -74,6 +74,19 @@ public static partial class ThemeCatalog {
         return ThemePackageInstaller.Install(sourcePath, themesDirectory);
     }
 
+    public static ThemeDefinition SaveUserTheme(
+        ThemeDefinition theme,
+        string themesDirectory,
+        ThemeDefinition? existingTheme = null) {
+        var validationError = ValidateUserTheme(theme);
+        if (!string.IsNullOrEmpty(validationError)) throw new InvalidDataException(validationError);
+        return ThemePackageInstaller.SaveUserTheme(theme, themesDirectory, existingTheme);
+    }
+
+    internal static string ValidateUserTheme(ThemeDefinition theme) {
+        return Validate(theme, allowReservedId: false);
+    }
+
     public static ThemeDefinition Read(string path) {
         if (!TryRead(path, out var theme, out var error)) {
             throw new InvalidDataException(error);
@@ -169,6 +182,7 @@ public static partial class ThemeCatalog {
                 Author = parsed.Author.Trim(),
                 Version = parsed.Version.Trim(),
                 BaseTheme = parsed.BaseTheme,
+                FontFamily = parsed.FontFamily,
                 BackgroundImage = backgroundImage,
                 BackgroundImageOpacity = parsed.BackgroundImageOpacity,
                 Colors = parsed.Colors,
@@ -286,6 +300,7 @@ public static partial class ThemeCatalog {
             Author = theme.Author,
             Version = theme.Version,
             BaseTheme = theme.BaseTheme,
+            FontFamily = theme.FontFamily,
             BackgroundImage = theme.BackgroundImage,
             BackgroundImageOpacity = theme.BackgroundImageOpacity,
             Colors = theme.Colors,
@@ -309,6 +324,12 @@ public static partial class ThemeCatalog {
         if (!HasValidLength(theme.Name, 1, 64)) return "name 长度必须为 1-64 个字符";
         if (!HasValidLength(theme.Author, 1, 64)) return "author 长度必须为 1-64 个字符";
         if (!HasValidLength(theme.Version, 1, 32)) return "version 长度必须为 1-32 个字符";
+        if (!HasValidLength(theme.FontFamily, 1, 128)) return "fontFamily 长度必须为 1-128 个字符";
+        try {
+            _ = new System.Windows.Media.FontFamily(theme.FontFamily);
+        } catch (ArgumentException) {
+            return "fontFamily 不是有效的字体名称";
+        }
         if (theme.BaseTheme is not ("light" or "dark")) return "baseTheme 必须是 light 或 dark";
         if (!double.IsFinite(theme.BackgroundImageOpacity) ||
             theme.BackgroundImageOpacity < 0 ||
@@ -329,7 +350,8 @@ public static partial class ThemeCatalog {
             ["accentText"] = colors.AccentText,
             ["selection"] = colors.Selection,
             ["selectionText"] = colors.SelectionText,
-            ["mapBackground"] = colors.MapBackground
+            ["mapBackground"] = colors.MapBackground,
+            ["error"] = colors.Error
         };
         foreach (var (name, value) in colorValues) {
             if (!ColorRegex().IsMatch(value ?? "")) return $"colors.{name} 必须是 #RRGGBB 颜色";

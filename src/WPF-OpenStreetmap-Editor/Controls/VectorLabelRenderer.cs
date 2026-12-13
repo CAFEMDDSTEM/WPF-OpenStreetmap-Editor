@@ -10,8 +10,9 @@ internal static class VectorLabelRenderer {
     private const double PointLabelMinimumZoom = 10;
     private const double LineLabelMinimumZoom = 11;
     private const double AreaLabelMinimumZoom = 11;
-    private static readonly Typeface LabelTypeface = new(SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
-    private static readonly Typeface ShieldTypeface = new(SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+    private static FontFamily _labelFontFamily = SystemFonts.MessageFontFamily;
+    private static Typeface LabelTypeface = CreateTypeface(_labelFontFamily, FontWeights.Normal);
+    private static Typeface ShieldTypeface = CreateTypeface(_labelFontFamily, FontWeights.SemiBold);
 
     public static void Render(
         DrawingContext drawingContext,
@@ -20,6 +21,7 @@ internal static class VectorLabelRenderer {
         VectorRenderPalette palette,
         int zoom,
         double pixelsPerDip) {
+        UpdateTypefaces();
         foreach (var feature in features) {
             if (feature.IsHidden) continue;
 
@@ -31,6 +33,20 @@ internal static class VectorLabelRenderer {
             var anchor = GetAnchor(feature, projection);
             DrawLabels(drawingContext, feature, labels, anchor, palette, pixelsPerDip);
         }
+    }
+
+    private static void UpdateTypefaces() {
+        var fontFamily = Application.Current?.TryFindResource("Theme.FontFamily") as FontFamily ??
+            SystemFonts.MessageFontFamily;
+        if (string.Equals(_labelFontFamily.Source, fontFamily.Source, StringComparison.OrdinalIgnoreCase)) return;
+
+        _labelFontFamily = fontFamily;
+        LabelTypeface = CreateTypeface(fontFamily, FontWeights.Normal);
+        ShieldTypeface = CreateTypeface(fontFamily, FontWeights.SemiBold);
+    }
+
+    private static Typeface CreateTypeface(FontFamily fontFamily, FontWeight weight) {
+        return new Typeface(fontFamily, FontStyles.Normal, weight, FontStretches.Normal);
     }
 
     private static bool ShouldRender(MapFeature feature, int zoom) {

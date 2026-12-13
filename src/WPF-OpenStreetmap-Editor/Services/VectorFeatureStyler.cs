@@ -23,13 +23,18 @@ internal enum VectorPointSymbolKind {
     Place,
     Food,
     Parking,
+    BikeParking,
     Medical,
     Education,
+    Library,
     Transit,
+    Train,
     Fuel,
+    ChargingStation,
     Bank,
     Toilet,
     Safety,
+    FireStation,
     Post,
     Hotel,
     Shop,
@@ -37,17 +42,29 @@ internal enum VectorPointSymbolKind {
     Recreation,
     Nature,
     Culture,
+    Information,
+    Viewpoint,
+    Camp,
     Office,
     Craft,
     Emergency,
     Utility,
+    Recycling,
     Power,
     Water,
+    DrinkingWater,
+    Bench,
+    Shelter,
+    TrafficSignal,
     Barrier,
     Air,
     Religion,
     Industrial,
-    Home
+    Home,
+    Sports,
+    WindTurbine,
+    Lighthouse,
+    WaterTower
 }
 
 internal enum VectorFeatureStyleKind {
@@ -235,14 +252,24 @@ internal static class VectorFeatureStyler {
         }
 
         if (TryGetAttribute(feature, "tourism", out var tourism)) {
-            if (IsHotelTourism(tourism)) {
+            var normalizedTourism = Normalize(tourism);
+            if (IsHotelTourism(normalizedTourism)) {
                 return new VectorFeatureStyle(VectorFeatureStyleKind.HotelPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Hotel);
             }
-            if (IsCultureTourism(tourism)) {
+            if (normalizedTourism == "information") {
+                return new VectorFeatureStyle(VectorFeatureStyleKind.TourismPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Information);
+            }
+            if (IsCultureTourism(normalizedTourism)) {
                 return new VectorFeatureStyle(VectorFeatureStyleKind.TourismPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Culture);
             }
-            if (IsOutdoorTourism(tourism)) {
-                return new VectorFeatureStyle(VectorFeatureStyleKind.TourismPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Nature);
+            if (IsOutdoorTourism(normalizedTourism)) {
+                var symbol = normalizedTourism switch {
+                    "viewpoint" => VectorPointSymbolKind.Viewpoint,
+                    "camp_site" or "camp_pitch" => VectorPointSymbolKind.Camp,
+                    "picnic_site" or "wilderness_hut" or "alpine_hut" => VectorPointSymbolKind.Shelter,
+                    _ => VectorPointSymbolKind.Nature
+                };
+                return new VectorFeatureStyle(VectorFeatureStyleKind.TourismPoint, VectorFeatureRenderMode.Point, symbol);
             }
 
             return new VectorFeatureStyle(VectorFeatureStyleKind.TourismPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Tourism);
@@ -250,6 +277,9 @@ internal static class VectorFeatureStyler {
 
         if (TryGetAttribute(feature, "highway", out var highway) && Normalize(highway) == "bus_stop") {
             return new VectorFeatureStyle(VectorFeatureStyleKind.TransitPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Transit);
+        }
+        if (TryGetAttribute(feature, "highway", out highway) && Normalize(highway) == "traffic_signals") {
+            return new VectorFeatureStyle(VectorFeatureStyleKind.Poi, VectorFeatureRenderMode.Point, VectorPointSymbolKind.TrafficSignal);
         }
         if (TryGetAttribute(feature, "highway", out highway) && IsHighwayPoint(highway)) {
             return new VectorFeatureStyle(VectorFeatureStyleKind.Poi, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Barrier);
@@ -262,7 +292,7 @@ internal static class VectorFeatureStyler {
 
         if (TryGetAttribute(feature, "railway", out var railway) &&
             Normalize(railway) is "station" or "halt" or "tram_stop") {
-            return new VectorFeatureStyle(VectorFeatureStyleKind.TransitPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Transit);
+            return new VectorFeatureStyle(VectorFeatureStyleKind.TransitPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Train);
         }
 
         if (TryGetAttribute(feature, "aeroway", out _)) {
@@ -273,11 +303,17 @@ internal static class VectorFeatureStyler {
             return new VectorFeatureStyle(VectorFeatureStyleKind.TransitPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Transit);
         }
 
-        if (TryGetAttribute(feature, "leisure", out _)) {
-            return new VectorFeatureStyle(VectorFeatureStyleKind.TourismPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Recreation);
+        if (TryGetAttribute(feature, "leisure", out var leisure)) {
+            var symbol = Normalize(leisure) is "pitch" or "sports_centre" or "stadium" or "track"
+                ? VectorPointSymbolKind.Sports
+                : VectorPointSymbolKind.Recreation;
+            return new VectorFeatureStyle(VectorFeatureStyleKind.TourismPoint, VectorFeatureRenderMode.Point, symbol);
         }
 
-        if (HasAnyAttribute(feature, "sport", "playground", "golf", "attraction", "climbing")) {
+        if (TryGetAttribute(feature, "sport", out _) || HasAnyAttribute(feature, "golf", "climbing")) {
+            return new VectorFeatureStyle(VectorFeatureStyleKind.TourismPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Sports);
+        }
+        if (HasAnyAttribute(feature, "playground", "attraction")) {
             return new VectorFeatureStyle(VectorFeatureStyleKind.TourismPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Recreation);
         }
 
@@ -316,10 +352,13 @@ internal static class VectorFeatureStyler {
         }
 
         if (TryGetAttribute(feature, "man_made", out var manMade)) {
-            return new VectorFeatureStyle(
-                VectorFeatureStyleKind.Poi,
-                VectorFeatureRenderMode.Point,
-                IsIndustrialManMade(manMade) ? VectorPointSymbolKind.Industrial : VectorPointSymbolKind.Utility);
+            var symbol = Normalize(manMade) switch {
+                "lighthouse" => VectorPointSymbolKind.Lighthouse,
+                "water_tower" => VectorPointSymbolKind.WaterTower,
+                "windmill" or "wind_turbine" => VectorPointSymbolKind.WindTurbine,
+                _ => IsIndustrialManMade(manMade) ? VectorPointSymbolKind.Industrial : VectorPointSymbolKind.Utility
+            };
+            return new VectorFeatureStyle(VectorFeatureStyleKind.Poi, VectorFeatureRenderMode.Point, symbol);
         }
 
         if (TryGetAttribute(feature, "building", out var building)) {
@@ -345,23 +384,48 @@ internal static class VectorFeatureStyler {
     }
 
     private static VectorFeatureStyle GetAmenityPointStyle(string amenity) {
-        if (IsFoodAmenity(amenity)) {
+        var normalizedAmenity = Normalize(amenity);
+        if (IsFoodAmenity(normalizedAmenity)) {
             return new VectorFeatureStyle(VectorFeatureStyleKind.FoodPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Food);
         }
-        if (IsParkingAmenity(amenity)) {
+        if (normalizedAmenity == "bicycle_parking") {
+            return new VectorFeatureStyle(VectorFeatureStyleKind.ParkingPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.BikeParking);
+        }
+        if (IsParkingAmenity(normalizedAmenity)) {
             return new VectorFeatureStyle(VectorFeatureStyleKind.ParkingPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Parking);
         }
-        if (IsMedicalAmenity(amenity)) {
+        if (normalizedAmenity is "bench") {
+            return new VectorFeatureStyle(VectorFeatureStyleKind.Poi, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Bench);
+        }
+        if (normalizedAmenity is "shelter") {
+            return new VectorFeatureStyle(VectorFeatureStyleKind.Poi, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Shelter);
+        }
+        if (normalizedAmenity is "drinking_water" or "fountain") {
+            return new VectorFeatureStyle(VectorFeatureStyleKind.Poi, VectorFeatureRenderMode.Point, VectorPointSymbolKind.DrinkingWater);
+        }
+        if (IsWasteAmenity(normalizedAmenity)) {
+            return new VectorFeatureStyle(VectorFeatureStyleKind.Poi, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Recycling);
+        }
+        if (IsMedicalAmenity(normalizedAmenity)) {
             return new VectorFeatureStyle(VectorFeatureStyleKind.MedicalPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Medical);
         }
-        if (IsEducationAmenity(amenity)) {
+        if (normalizedAmenity == "library") {
+            return new VectorFeatureStyle(VectorFeatureStyleKind.EducationPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Library);
+        }
+        if (IsEducationAmenity(normalizedAmenity)) {
             return new VectorFeatureStyle(VectorFeatureStyleKind.EducationPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Education);
         }
-        if (IsTransitAmenity(amenity)) {
+        if (IsTransitAmenity(normalizedAmenity)) {
             return new VectorFeatureStyle(VectorFeatureStyleKind.TransitPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Transit);
         }
-        if (IsFuelAmenity(amenity)) {
+        if (normalizedAmenity == "charging_station") {
+            return new VectorFeatureStyle(VectorFeatureStyleKind.FuelPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.ChargingStation);
+        }
+        if (IsFuelAmenity(normalizedAmenity)) {
             return new VectorFeatureStyle(VectorFeatureStyleKind.FuelPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Fuel);
+        }
+        if (normalizedAmenity == "fire_station") {
+            return new VectorFeatureStyle(VectorFeatureStyleKind.SafetyPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.FireStation);
         }
         if (IsBankAmenity(amenity)) {
             return new VectorFeatureStyle(VectorFeatureStyleKind.BankPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Bank);
@@ -380,9 +444,6 @@ internal static class VectorFeatureStyler {
         }
         if (IsRecreationAmenity(amenity)) {
             return new VectorFeatureStyle(VectorFeatureStyleKind.TourismPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Recreation);
-        }
-        if (IsWasteAmenity(amenity)) {
-            return new VectorFeatureStyle(VectorFeatureStyleKind.Poi, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Utility);
         }
         if (IsCommunityAmenity(amenity)) {
             return new VectorFeatureStyle(VectorFeatureStyleKind.TourismPoint, VectorFeatureRenderMode.Point, VectorPointSymbolKind.Culture);
@@ -482,7 +543,7 @@ internal static class VectorFeatureStyler {
     }
 
     private static bool IsEducationAmenity(string value) {
-        return Normalize(value) is "school" or "university" or "college" or "kindergarten" or "library";
+        return Normalize(value) is "school" or "university" or "college" or "kindergarten";
     }
 
     private static bool IsTransitAmenity(string value) {
@@ -490,7 +551,7 @@ internal static class VectorFeatureStyler {
     }
 
     private static bool IsFuelAmenity(string value) {
-        return Normalize(value) is "fuel" or "charging_station";
+        return Normalize(value) == "fuel";
     }
 
     private static bool IsBankAmenity(string value) {
@@ -502,7 +563,7 @@ internal static class VectorFeatureStyler {
     }
 
     private static bool IsSafetyAmenity(string value) {
-        return Normalize(value) is "police" or "fire_station" or "ranger_station";
+        return Normalize(value) is "police" or "ranger_station";
     }
 
     private static bool IsPostAmenity(string value) {

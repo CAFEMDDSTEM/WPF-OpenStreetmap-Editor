@@ -249,6 +249,9 @@
                 <Button x:Name="ExtrudeToolButton" Width="44" Height="44" Margin="2" Padding="0" Click="ExtrudeTool_Click" ToolTip="{services:Loc Main.Mode.Extrude}" AutomationProperties.Name="{services:Loc Main.Mode.Extrude}">
                     <iconPacks:PackIconLucide Kind="Spline" Width="21" Height="21" />
                 </Button>
+                <Button Width="44" Height="44" Margin="2" Padding="0" Click="OsmRevert_Click" ToolTip="{services:Loc Osm.Revert.Title}" AutomationProperties.Name="{services:Loc Osm.Revert.Title}">
+                    <iconPacks:PackIconLucide Kind="Undo2" Width="21" Height="21" />
+                </Button>
             </StackPanel>
 
             <!-- 中间主区域：包含 URL 输入和地图渲染区域 -->

@@ -75,6 +75,72 @@ public static class ThemePackageInstaller {
         }
     }
 
+    internal static ThemeDefinition SaveUserTheme(
+        ThemeDefinition theme,
+        string themesDirectory,
+        ThemeDefinition? existingTheme) {
+        var root = Path.GetFullPath(themesDirectory);
+        Directory.CreateDirectory(root);
+        var destinationDirectory = Path.Combine(root, theme.Id);
+        var manifestPath = Path.Combine(destinationDirectory, ThemeCatalog.ManifestName);
+
+        if (existingTheme is not null) {
+            if (existingTheme.IsBuiltIn || !string.Equals(existingTheme.Id, theme.Id, StringComparison.OrdinalIgnoreCase)) {
+                throw new InvalidOperationException("只能编辑现有的用户主题，且不能更改主题 ID。");
+            }
+
+            var existingManifestPath = string.IsNullOrWhiteSpace(existingTheme.SourcePath)
+                ? ""
+                : Path.GetFullPath(existingTheme.SourcePath);
+            if (!string.Equals(existingManifestPath, manifestPath, StringComparison.OrdinalIgnoreCase) ||
+                !Directory.Exists(destinationDirectory) || !File.Exists(manifestPath)) {
+                throw new InvalidOperationException("主题文件不在应用用户主题目录内。");
+            }
+            if ((File.GetAttributes(destinationDirectory) & FileAttributes.ReparsePoint) != 0) {
+                throw new InvalidOperationException("不能编辑符号链接主题目录。");
+            }
+
+            var temporaryManifestPath = Path.Combine(destinationDirectory, $".theme-{Guid.NewGuid():N}.tmp");
+            try {
+                ThemeCatalog.Write(temporaryManifestPath, theme);
+                File.Move(temporaryManifestPath, manifestPath, overwrite: true);
+                return ThemeCatalog.Read(manifestPath);
+            } finally {
+                if (File.Exists(temporaryManifestPath)) File.Delete(temporaryManifestPath);
+            }
+        }
+
+        if (!string.IsNullOrEmpty(theme.BackgroundImage)) {
+            throw new InvalidDataException("新建主题不能引用尚未安装的背景图片。");
+        }
+        if (theme.Icon is null) throw new InvalidDataException("新建主题缺少图标。");
+        var description = ThemeCatalog.DecodeDescription(Encoding.UTF8.GetBytes(theme.Description));
+        if (ThemeCatalog.Load(root).Themes.Any(candidate =>
+            string.Equals(candidate.Id, theme.Id, StringComparison.OrdinalIgnoreCase))) {
+            throw new IOException($"主题“{theme.Id}”已存在。");
+        }
+        if (Directory.Exists(destinationDirectory) || File.Exists(destinationDirectory)) {
+            throw new IOException($"主题目录“{theme.Id}”已存在。");
+        }
+
+        var stagingDirectory = Path.Combine(root, $".create-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(stagingDirectory);
+        try {
+            ThemeCatalog.Write(Path.Combine(stagingDirectory, ThemeCatalog.ManifestName), theme);
+            WritePng(
+                Path.Combine(stagingDirectory, ThemeCatalog.IconName),
+                theme.Icon,
+                ThemeCatalog.MaximumIconFileBytes,
+                "图标");
+            WriteDescription(Path.Combine(stagingDirectory, ThemeCatalog.DescriptionName), description);
+            Directory.Move(stagingDirectory, destinationDirectory);
+            return ThemeCatalog.Read(manifestPath);
+        } catch {
+            TryDeleteDirectory(stagingDirectory);
+            throw;
+        }
+    }
+
     private static ThemePackage ReadArchiveTheme(string archivePath) {
         var archiveInfo = new FileInfo(archivePath);
         if (archiveInfo.Length <= 0 || archiveInfo.Length > MaximumArchiveBytes) {
@@ -214,7 +280,7 @@ public static class ThemePackageInstaller {
         }
     }
 
-    private static void WritePng(string path, BitmapSource image, long maximumBytes, string displayName) {
+    internal static void WritePng(string path, BitmapSource image, long maximumBytes, string displayName) {
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(image));
         using var memory = new MemoryStream();
@@ -228,7 +294,7 @@ public static class ThemePackageInstaller {
         memory.CopyTo(output);
     }
 
-    private static void WriteDescription(string path, string description) {
+    internal static void WriteDescription(string path, string description) {
         var bytes = new UTF8Encoding(false).GetBytes(description + Environment.NewLine);
         using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         output.Write(bytes);
@@ -242,6 +308,7 @@ public static class ThemePackageInstaller {
             Author = theme.Author,
             Version = theme.Version,
             BaseTheme = theme.BaseTheme,
+            FontFamily = theme.FontFamily,
             BackgroundImage = hasBackground ? InstalledImageName : "",
             BackgroundImageOpacity = theme.BackgroundImageOpacity,
             Colors = theme.Colors

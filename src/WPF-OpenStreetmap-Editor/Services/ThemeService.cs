@@ -2,6 +2,7 @@ using Microsoft.Win32;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 
@@ -84,13 +85,14 @@ public static class ThemeService {
 
         var systemMode = SystemThemeService.GetCurrentTheme();
         if (systemMode == SystemThemeMode.HighContrast) {
+            Application.Current.Resources["Theme.FontFamily"] = new FontFamily(selectedTheme.FontFamily);
             ApplyHighContrast(Application.Current.Resources);
             _usesDarkColors = false;
         } else {
             var effectiveTheme = selectedTheme.Id == SystemThemeId
                 ? catalog.Themes.First(theme => theme.Id == (systemMode == SystemThemeMode.Dark ? DarkThemeId : LightThemeId))
                 : selectedTheme;
-            ApplyColors(Application.Current.Resources, effectiveTheme.Colors);
+            ApplyColors(Application.Current.Resources, effectiveTheme);
             ApplyMapStyle(Application.Current.Resources, effectiveTheme.MapStyle, effectiveTheme.BaseTheme);
             ApplyWindowBackground(Application.Current.Resources, effectiveTheme);
             _usesDarkColors = effectiveTheme.BaseTheme == "dark";
@@ -102,6 +104,7 @@ public static class ThemeService {
     }
 
     public static void ApplyWindowTheme(Window window) {
+        window.SetResourceReference(Control.FontFamilyProperty, "Theme.FontFamily");
         window.SourceInitialized -= Window_SourceInitialized;
         window.SourceInitialized += Window_SourceInitialized;
         if (new WindowInteropHelper(window).Handle != IntPtr.Zero) {
@@ -109,7 +112,9 @@ public static class ThemeService {
         }
     }
 
-    private static void ApplyColors(ResourceDictionary resources, ThemeColors colors) {
+    private static void ApplyColors(ResourceDictionary resources, ThemeDefinition theme) {
+        var colors = theme.Colors;
+        resources["Theme.FontFamily"] = new FontFamily(theme.FontFamily);
         SetBrush(resources, "Theme.WindowBrush", colors.Window);
         SetBrush(resources, "Theme.SurfaceBrush", colors.Surface);
         SetBrush(resources, "Theme.SurfaceAltBrush", colors.SurfaceAlt);

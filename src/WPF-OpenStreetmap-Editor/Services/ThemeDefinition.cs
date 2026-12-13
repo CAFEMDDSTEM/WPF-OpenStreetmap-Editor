@@ -10,6 +10,7 @@ public sealed class ThemeDefinition {
     public string Author { get; init; } = "";
     public string Version { get; init; } = "1.0";
     public string BaseTheme { get; init; } = "light";
+    public string FontFamily { get; init; } = "Segoe UI";
     public string BackgroundImage { get; init; } = "";
     public double BackgroundImageOpacity { get; init; } = 0.18;
     public ThemeColors Colors { get; init; } = new();

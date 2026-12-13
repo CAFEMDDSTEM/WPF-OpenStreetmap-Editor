@@ -2317,6 +2317,33 @@ public partial class MainWindow : Window {
 
     private async void OsmUpload_Click(object sender, RoutedEventArgs e) => await UploadOsmChangesAsync();
 
+    private void OsmRevert_Click(object sender, RoutedEventArgs e) {
+        var account = _osmAccountStore.GetActive();
+        if (account is null) {
+            new Views.OsmAccountsWindow(_osmAccountStore) { Owner = this }.ShowDialog();
+            account = _osmAccountStore.GetActive();
+            if (account is null) return;
+        }
+
+        var credential = _osmAccountStore.GetCredential(account);
+        if (credential is null) {
+            MessageBox.Show(L.GetString("Main.OsmUpload.NoCredential"), L.GetString("Osm.Revert.Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var revertWindow = new Views.OsmRevertWindow(
+            new OsmApiClient(OsmHttpClient),
+            account,
+            credential,
+            (message, isError) => ShowUploadNotification(message, isError, TimeSpan.FromSeconds(8))) { Owner = this };
+        if (revertWindow.ShowDialog() != true) return;
+
+        var completedMessage = revertWindow.UploadWarning ??
+            L.Format("Osm.Revert.UploadNotification", revertWindow.RevertedChangesetId, revertWindow.UploadedChangesetId);
+        _viewModel.DocumentStatus = completedMessage;
+        ShowUploadNotification(completedMessage, isError: revertWindow.UploadWarning is not null);
+    }
+
     private void OsmAccounts_Click(object sender, RoutedEventArgs e) {
         new Views.OsmAccountsWindow(_osmAccountStore) { Owner = this }.ShowDialog();
     }

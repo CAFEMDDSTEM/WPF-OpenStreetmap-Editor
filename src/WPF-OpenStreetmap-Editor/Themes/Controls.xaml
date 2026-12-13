@@ -16,6 +16,11 @@
     <SolidColorBrush x:Key="Theme.ErrorBrush" Color="#C42B1C" />
     <SolidColorBrush x:Key="Theme.ImageOverlayBrush" Color="#A0000000" />
     <SolidColorBrush x:Key="Theme.ImageOverlayTextBrush" Color="#FFFFFF" />
+    <FontFamily x:Key="Theme.FontFamily">Segoe UI</FontFamily>
+
+    <Style TargetType="{x:Type Window}">
+        <Setter Property="FontFamily" Value="{DynamicResource Theme.FontFamily}" />
+    </Style>
 
     <Style TargetType="{x:Type Button}">
         <Setter Property="Background" Value="{DynamicResource Theme.SurfaceAltBrush}" />
@@ -298,15 +303,205 @@
         </Setter>
     </Style>
 
+    <ControlTemplate x:Key="Theme.Menu.TopLevelItemTemplate" TargetType="{x:Type MenuItem}">
+        <Grid>
+            <Border x:Name="ItemBorder"
+                    Background="{TemplateBinding Background}"
+                    BorderThickness="0"
+                    Padding="{TemplateBinding Padding}"
+                    SnapsToDevicePixels="True">
+                <ContentPresenter ContentSource="Header"
+                                  RecognizesAccessKey="True"
+                                  SnapsToDevicePixels="True" />
+            </Border>
+            <Popup x:Name="PART_Popup"
+                   AllowsTransparency="True"
+                   Focusable="False"
+                   IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                   Placement="Bottom"
+                   PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                   PopupAnimation="None">
+                <Border Background="{DynamicResource Theme.SurfaceBrush}"
+                        BorderBrush="{DynamicResource Theme.BorderBrush}"
+                        BorderThickness="1"
+                        SnapsToDevicePixels="True">
+                    <ScrollViewer MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+                                  CanContentScroll="True"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <Grid Grid.IsSharedSizeScope="True">
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
+                                            KeyboardNavigation.TabNavigation="Cycle"
+                                            SnapsToDevicePixels="True" />
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Popup>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsHighlighted" Value="True">
+                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Theme.SelectionBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource Theme.SelectionTextBrush}" />
+            </Trigger>
+            <Trigger Property="IsSubmenuOpen" Value="True">
+                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Theme.SelectionBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource Theme.SelectionTextBrush}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.56" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="Theme.Menu.SubmenuItemTemplate" TargetType="{x:Type MenuItem}">
+        <Grid>
+            <Border x:Name="ItemBorder"
+                    Background="{TemplateBinding Background}"
+                    BorderThickness="0"
+                    Padding="{TemplateBinding Padding}"
+                    SnapsToDevicePixels="True">
+                <Grid MinHeight="{TemplateBinding MinHeight}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="24" SharedSizeGroup="MenuItemIconColumn" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemGestureColumn" />
+                        <ColumnDefinition Width="14" SharedSizeGroup="MenuItemArrowColumn" />
+                    </Grid.ColumnDefinitions>
+                    <ContentPresenter x:Name="IconPresenter"
+                                      ContentSource="Icon"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                    <Path x:Name="CheckGlyph"
+                          Grid.Column="0"
+                          Width="10"
+                          Height="10"
+                          Data="M 0,5 L 3.5,8.5 L 10,0"
+                          Fill="{TemplateBinding Foreground}"
+                          Stroke="{TemplateBinding Foreground}"
+                          StrokeThickness="1.5"
+                          Visibility="Collapsed" />
+                    <ContentPresenter Grid.Column="1"
+                                      ContentSource="Header"
+                                      Margin="6,0"
+                                      RecognizesAccessKey="True"
+                                      VerticalAlignment="Center"
+                                      SnapsToDevicePixels="True" />
+                    <TextBlock x:Name="InputGestureText"
+                               Grid.Column="2"
+                               Text="{TemplateBinding InputGestureText}"
+                               Margin="18,0,8,0"
+                               VerticalAlignment="Center"
+                               Foreground="{TemplateBinding Foreground}" />
+                    <Path x:Name="SubmenuArrow"
+                          Grid.Column="3"
+                          Width="5"
+                          Height="8"
+                          Data="M 0,0 L 4,4 L 0,8"
+                          Fill="{TemplateBinding Foreground}"
+                          Stroke="{TemplateBinding Foreground}"
+                          StrokeThickness="1"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          Visibility="Collapsed" />
+                </Grid>
+            </Border>
+            <Popup x:Name="PART_Popup"
+                   AllowsTransparency="True"
+                   Focusable="False"
+                   IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                   Placement="Right"
+                   PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                   PopupAnimation="None"
+                   VerticalOffset="-2">
+                <Border Background="{DynamicResource Theme.SurfaceBrush}"
+                        BorderBrush="{DynamicResource Theme.BorderBrush}"
+                        BorderThickness="1"
+                        SnapsToDevicePixels="True">
+                    <ScrollViewer MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+                                  CanContentScroll="True"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <Grid Grid.IsSharedSizeScope="True">
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"
+                                            KeyboardNavigation.TabNavigation="Cycle"
+                                            SnapsToDevicePixels="True" />
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Popup>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible" />
+                <Setter TargetName="IconPresenter" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Role" Value="SubmenuHeader">
+                <Setter TargetName="SubmenuArrow" Property="Visibility" Value="Visible" />
+                <Setter TargetName="InputGestureText" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsHighlighted" Value="True">
+                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Theme.SelectionBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource Theme.SelectionTextBrush}" />
+            </Trigger>
+            <Trigger Property="IsSubmenuOpen" Value="True">
+                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Theme.SelectionBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource Theme.SelectionTextBrush}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.56" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <Style TargetType="{x:Type Menu}">
         <Setter Property="Background" Value="{DynamicResource Theme.SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource Theme.TextBrush}" />
     </Style>
 
     <Style TargetType="{x:Type MenuItem}">
-        <Setter Property="Background" Value="{DynamicResource Theme.SurfaceBrush}" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Theme.TextBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Template" Value="{StaticResource Theme.Menu.SubmenuItemTemplate}" />
+        <Style.Triggers>
+            <Trigger Property="Role" Value="TopLevelHeader">
+                <Setter Property="Background" Value="{DynamicResource Theme.SurfaceBrush}" />
+                <Setter Property="Template" Value="{StaticResource Theme.Menu.TopLevelItemTemplate}" />
+            </Trigger>
+            <Trigger Property="Role" Value="TopLevelItem">
+                <Setter Property="Background" Value="{DynamicResource Theme.SurfaceBrush}" />
+                <Setter Property="Template" Value="{StaticResource Theme.Menu.TopLevelItemTemplate}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
+
+    <Style x:Key="Theme.Menu.SeparatorStyle" TargetType="{x:Type Separator}">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="8,3" />
+        <Setter Property="Background" Value="{DynamicResource Theme.BorderBrush}" />
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Separator}">
+                    <Border Height="1"
+                            Margin="{TemplateBinding Margin}"
+                            Background="{DynamicResource Theme.BorderBrush}"
+                            SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}"
+           TargetType="{x:Type Separator}"
+           BasedOn="{StaticResource Theme.Menu.SeparatorStyle}" />
 
     <Style TargetType="{x:Type ContextMenu}">
         <Setter Property="Background" Value="{DynamicResource Theme.SurfaceBrush}" />

@@ -119,6 +119,70 @@ public sealed class LocalizationServiceTests {
                 Assert.Equal(GetFormatPlaceholders(english[key]), GetFormatPlaceholders(value));
             }
         }
+
+        var themeUiKeys = new[] {
+            "Settings.Title",
+            "Settings.Appearance",
+            "Settings.AuthorLabel",
+            "Settings.BuiltInThemeMetadata",
+            "Settings.ThemeMetadata",
+            "Settings.InvalidThemeFiles",
+            "Settings.ImportThemeDialogTitle",
+            "Settings.ImportThemeFilter",
+            "Settings.ImportTheme",
+            "Settings.RemoveTheme",
+            "Settings.DeleteThemeTitle",
+            "Settings.DeleteThemeConfirm",
+            "Settings.ImportThemeErrorTitle",
+            "Settings.DeleteThemeErrorTitle",
+            "Settings.NewTheme",
+            "Settings.EditTheme",
+            "Settings.NewThemeName",
+            "Settings.ThemeEditorTitle",
+            "Settings.ThemeName",
+            "Settings.ThemeAuthor",
+            "Settings.ThemeBase",
+            "Settings.ThemeBaseLight",
+            "Settings.ThemeBaseDark",
+            "Settings.ThemeFontFamily",
+            "Settings.ThemeColors",
+            "Settings.ThemeColorFormat",
+            "Settings.ThemeSave",
+            "Settings.ThemeCancel",
+            "Settings.ThemeSaveErrorTitle",
+            "Settings.ThemeCopyName",
+            "Settings.Back",
+            "Settings.ThemeColorWindow",
+            "Settings.ThemeColorSurface",
+            "Settings.ThemeColorSurfaceAlt",
+            "Settings.ThemeColorText",
+            "Settings.ThemeColorMutedText",
+            "Settings.ThemeColorBorder",
+            "Settings.ThemeColorAccent",
+            "Settings.ThemeColorAccentText",
+            "Settings.ThemeColorSelection",
+            "Settings.ThemeColorSelectionText",
+            "Settings.ThemeColorMapBackground",
+            "Settings.ThemeColorError",
+            "Settings.PreviewPrimaryAction",
+            "Settings.PreviewSecondaryAction"
+        };
+        foreach (var key in themeUiKeys) {
+            Assert.True(strings.TryGetValue(key, out var value), $"Missing localized theme UI string '{key}' for {languageId}.");
+            Assert.NotEqual(english[key], value);
+        }
+    }
+
+    [Fact]
+    public void SettingsBackLabel_IsLocalizedAcrossSupportedLanguages() {
+        var englishLabel = ReadResourceStrings("en")["Settings.Back"];
+        var languageIds = new[] { "en", "zh-Hans", "zh-Hant", "ja", "de", "ru", "uk", "be", "ce", "sr" };
+
+        foreach (var languageId in languageIds) {
+            var strings = ReadResourceStrings(languageId);
+            Assert.True(strings.TryGetValue("Settings.Back", out var label), $"Missing localized settings back label for {languageId}.");
+            if (languageId != "en") Assert.NotEqual(englishLabel, label);
+        }
     }
 
     public static IEnumerable<object[]> AddedLanguageIdsData => AddedLanguageIds.Select(static id => new object[] { id });

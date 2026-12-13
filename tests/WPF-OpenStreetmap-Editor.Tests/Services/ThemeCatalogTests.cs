@@ -69,6 +69,55 @@ public class ThemeCatalogTests {
     }
 
     [Fact]
+    public void SaveUserTheme_CreatesAndUpdatesThemeWhilePreservingPackageAssets() {
+        var root = CreateTestDirectory();
+
+        try {
+            var sourceTheme = ThemeCatalog.CreateBuiltInThemes().First(theme => theme.Id == ThemeService.LightThemeId);
+            var draft = new ThemeDefinition {
+                Id = "custom.editor",
+                Name = "Custom",
+                Author = "Test",
+                Version = "1.0",
+                BaseTheme = sourceTheme.BaseTheme,
+                FontFamily = "Arial",
+                Colors = sourceTheme.Colors,
+                MapStyle = sourceTheme.MapStyle,
+                Icon = sourceTheme.Icon,
+                Description = sourceTheme.Description
+            };
+
+            var created = ThemeCatalog.SaveUserTheme(draft, root);
+            var edited = new ThemeDefinition {
+                Id = created.Id,
+                Name = "Updated custom theme",
+                Author = created.Author,
+                Version = created.Version,
+                BaseTheme = created.BaseTheme,
+                FontFamily = "Consolas",
+                BackgroundImage = created.BackgroundImage,
+                BackgroundImageOpacity = created.BackgroundImageOpacity,
+                Colors = created.Colors,
+                MapStyle = created.MapStyle,
+                SourcePath = created.SourcePath,
+                Icon = created.Icon,
+                Description = created.Description
+            };
+
+            var saved = ThemeCatalog.SaveUserTheme(edited, root, created);
+
+            Assert.Equal("Updated custom theme", saved.Name);
+            Assert.Equal("Consolas", saved.FontFamily);
+            Assert.Equal(created.SourcePath, saved.SourcePath);
+            Assert.True(File.Exists(Path.Combine(root, created.Id, ThemeCatalog.IconName)));
+            Assert.True(File.Exists(Path.Combine(root, created.Id, ThemeCatalog.DescriptionName)));
+            Assert.Equal(saved.Id, ThemeCatalog.Read(saved.SourcePath!).Id);
+        } finally {
+            DeleteTestDirectory(root);
+        }
+    }
+
+    [Fact]
     public void Read_AcceptsPartialMapStyleOverrides() {
         var root = CreateTestDirectory();
 

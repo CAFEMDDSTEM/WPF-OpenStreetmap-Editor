@@ -12,11 +12,13 @@ public enum WelcomeAction {
 
 public partial class WelcomeWindow : Window {
     private readonly AppSettings _settings;
+    private readonly bool _persistSettings;
 
-    public WelcomeWindow(AppSettings settings) {
+    public WelcomeWindow(AppSettings settings, bool persistSettings = true) {
         ArgumentNullException.ThrowIfNull(settings);
 
         _settings = settings;
+        _persistSettings = persistSettings;
         InitializeComponent();
         VersionTextBlock.Text = LocalizationService.Instance.Format("Startup.Version", HelpContentService.GetVersionText(Assembly.GetExecutingAssembly()));
         ThirdPartyIconsCheckBox.IsChecked = settings.ShowThirdPartyIcons;
@@ -28,7 +30,7 @@ public partial class WelcomeWindow : Window {
 
     protected override void OnClosing(CancelEventArgs e) {
         _settings.ShowThirdPartyIcons = ThirdPartyIconsCheckBox.IsChecked == true;
-        if (!AppSettingsService.Save(_settings, out var error)) {
+        if (_persistSettings && !AppSettingsService.Save(_settings, out var error)) {
             PersistenceErrorPresenter.Show(this, error);
         }
         base.OnClosing(e);

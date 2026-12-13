@@ -95,6 +95,20 @@ public partial class SettingsWindow : Window {
         }
     }
 
+    private void Back_Click(object sender, RoutedEventArgs e) {
+        var result = ResultSettings.Clone();
+        result.ThemeId = _workingSettings.ThemeId;
+        result.LanguageId = _workingSettings.LanguageId;
+        if (result.ThemeId == ResultSettings.ThemeId && result.LanguageId == ResultSettings.LanguageId) {
+            DialogResult = false;
+            return;
+        }
+
+        ResultSettings = result;
+        _accepted = true;
+        DialogResult = true;
+    }
+
     private void ImportProjectionComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) {
         if (_loadingProjectionFields) return;
 
@@ -146,6 +160,55 @@ public partial class SettingsWindow : Window {
             _workingSettings.ThemeId = ThemeService.SystemThemeId;
         } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) {
             MessageBox.Show(ex.Message, L.GetString("Settings.DeleteThemeErrorTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void NewTheme_Click(object sender, RoutedEventArgs e) {
+        if (ThemeComboBox.SelectedItem is not ThemeDefinition selectedTheme) return;
+
+        var sourceTheme = ResolveThemeForEditing(selectedTheme);
+        var editor = new ThemeEditorWindow(
+            sourceTheme,
+            createNew: true,
+            defaultName: L.GetString("Settings.NewThemeName")) {
+            Owner = this
+        };
+        if (editor.ShowDialog() != true || editor.ResultTheme is not ThemeDefinition theme) return;
+        SaveTheme(theme, existingTheme: null);
+    }
+
+    private void EditTheme_Click(object sender, RoutedEventArgs e) {
+        if (ThemeComboBox.SelectedItem is not ThemeDefinition selectedTheme) return;
+
+        var createCopy = selectedTheme.IsBuiltIn;
+        var sourceTheme = ResolveThemeForEditing(selectedTheme);
+        var defaultName = createCopy
+            ? L.Format("Settings.ThemeCopyName", sourceTheme.Name)
+            : sourceTheme.Name;
+        var editor = new ThemeEditorWindow(sourceTheme, createCopy, defaultName) {
+            Owner = this
+        };
+        if (editor.ShowDialog() != true || editor.ResultTheme is not ThemeDefinition theme) return;
+        SaveTheme(theme, createCopy ? null : selectedTheme);
+    }
+
+    private ThemeDefinition ResolveThemeForEditing(ThemeDefinition selectedTheme) {
+        if (selectedTheme.Id != ThemeService.SystemThemeId) return selectedTheme;
+
+        var systemThemeId = SystemThemeService.GetCurrentTheme() == SystemThemeMode.Dark
+            ? ThemeService.DarkThemeId
+            : ThemeService.LightThemeId;
+        return ThemeService.GetAvailableThemes().Themes.First(theme => theme.Id == systemThemeId);
+    }
+
+    private void SaveTheme(ThemeDefinition theme, ThemeDefinition? existingTheme) {
+        try {
+            var savedTheme = ThemeCatalog.SaveUserTheme(theme, AppPaths.ThemesDirectory, existingTheme);
+            LoadThemes(savedTheme.Id);
+            ThemeService.ApplyTheme(savedTheme.Id);
+            _workingSettings.ThemeId = savedTheme.Id;
+        } catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or InvalidOperationException) {
+            MessageBox.Show(ex.Message, L.GetString("Settings.ThemeSaveErrorTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -246,6 +309,7 @@ public partial class SettingsWindow : Window {
             ? L.Format("Settings.BuiltInThemeMetadata", theme.Version)
             : L.Format("Settings.ThemeMetadata", theme.Author, theme.Version);
         ThemeDescriptionTextBlock.Text = theme.Description;
+        EditThemeButton.IsEnabled = true;
         RemoveThemeButton.IsEnabled = !theme.IsBuiltIn;
     }
 
@@ -357,6 +421,17 @@ public partial class SettingsWindow : Window {
         KeepBackupFileOnSaveCheckBox.IsChecked = _workingSettings.KeepBackupFileOnSave;
         NotifyOnEverySaveCheckBox.IsChecked = _workingSettings.NotifyOnEverySave;
         DebugModeCheckBox.IsChecked = _workingSettings.DebugMode;
+    }
+
+    private void DebugModeCheckBox_Changed(object sender, RoutedEventArgs e) {
+        WelcomePreviewButton.Visibility = DebugModeCheckBox.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private void WelcomePreviewButton_Click(object sender, RoutedEventArgs e) {
+        var preview = new WelcomeWindow(_workingSettings.Clone(), persistSettings: false) { Owner = this };
+        preview.ShowDialog();
     }
 
     private bool SaveBackupFields() {
