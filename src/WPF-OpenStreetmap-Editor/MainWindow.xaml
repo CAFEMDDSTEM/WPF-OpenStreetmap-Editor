@@ -287,6 +287,7 @@
                           MouseRightButtonUp="MapCanvas_MouseRightButtonUp"
                           MouseMove="MapCanvas_MouseMove"
                           MouseLeave="MapCanvas_MouseLeave"
+                          LostMouseCapture="MapViewport_LostMouseCapture"
                           SizeChanged="MapViewport_SizeChanged">
                         <Grid x:Name="MapLayerHost"
                               IsHitTestVisible="False"
@@ -294,10 +295,12 @@
                               SnapsToDevicePixels="True"
                               RenderOptions.BitmapScalingMode="NearestNeighbor"
                               RenderOptions.EdgeMode="Aliased" />
+                        <controls:ReferenceImageOverlayElement x:Name="ReferenceImageLayer" />
                         <controls:VectorLayerElement x:Name="VectorLayer"
                                                      IsHitTestVisible="False" />
                         <controls:DrawPreviewElement x:Name="DrawPreviewLayer" />
                         <controls:PenPreviewElement x:Name="PenPreviewLayer" />
+                        <controls:ReferenceImageAdorner x:Name="ReferenceImageAdornerLayer" />
                         <Canvas x:Name="InteractionOverlay" IsHitTestVisible="False">
                             <Border x:Name="SelectionRectangle"
                                     Visibility="Collapsed"
@@ -354,6 +357,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{services:Loc Main.Layers.Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <TextBlock x:Name="ZoomLimitTextBlock"
@@ -362,8 +366,14 @@
                                        VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis"
                                        Foreground="{DynamicResource Theme.MutedTextBrush}" />
-                            <Button Grid.Column="2" Content="{services:Loc Common.Settings}" Padding="8,1" Click="ImagerySettings_Click" />
-                            <Button Grid.Column="3" Content="{services:Loc Common.Remove}" Margin="6,0,0,0" Padding="8,1" Click="RemoveImageLayer_Click" />
+                            <Button Grid.Column="2"
+                                    Content="+"
+                                    Width="24"
+                                    Padding="2,1"
+                                    ToolTip="{services:Loc Main.Layers.AddReferenceImage}"
+                                    Click="AddReferenceImageLayer_Click" />
+                            <Button Grid.Column="3" Content="{services:Loc Common.Settings}" Padding="8,1" Click="ImagerySettings_Click" />
+                            <Button Grid.Column="4" Content="{services:Loc Common.Remove}" Margin="6,0,0,0" Padding="8,1" Click="RemoveImageLayer_Click" />
                         </Grid>
                         <Border x:Name="SelectedLayerOptionsPanel"
                                 DockPanel.Dock="Bottom"
@@ -503,9 +513,17 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{services:Loc Main.Features.Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBlock x:Name="FeatureCountTextBlock" Grid.Column="1" Text="{Binding FeatureCount}" Foreground="{DynamicResource Theme.MutedTextBrush}" />
+                            <TextBlock x:Name="FeatureCountTextBlock" Grid.Column="1" Text="{Binding FeatureCount}" Foreground="{DynamicResource Theme.MutedTextBrush}" Margin="0,0,8,0" />
+                            <Button x:Name="ApplyPresetToFeaturesButton"
+                                    Grid.Column="2"
+                                    Padding="6,1"
+                                    Content="{services:Loc Main.Presets.Modify}"
+                                    ToolTip="{services:Loc Main.Presets.Modify}"
+                                    IsEnabled="False"
+                                    Click="ApplyPreset_Click" />
                         </Grid>
                         <Grid x:Name="FeatureSearchPanel"
                               DockPanel.Dock="Top"

@@ -12,6 +12,8 @@ public static class AppPaths {
 
     public static string TileCacheDirectory => Combine(DataDirectory, "Cache", "tiles");
 
+    public static string ReferenceImagesDirectory => Combine(DataDirectory, "ReferenceImages");
+
     public static string ThemesDirectory => Combine(DataDirectory, "Themes");
 
     public static string LayersFile => Combine(DataDirectory, "layers.json");

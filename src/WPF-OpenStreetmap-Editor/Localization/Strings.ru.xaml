@@ -5,6 +5,7 @@
     <sys:String x:Key="Common.UnknownError">Неизвестная ошибка</sys:String>
     <sys:String x:Key="App.Title">WPF OpenStreetmap Editor</sys:String>
     <sys:String x:Key="Common.Add">Добавить</sys:String>
+    <sys:String x:Key="Main.Layers.AddReferenceImage">Добавить изображение/PDF</sys:String>
     <sys:String x:Key="Common.Cancel">Отмена</sys:String>
     <sys:String x:Key="Settings.Back">Назад</sys:String>
     <sys:String x:Key="Common.Close">Закрыть</sys:String>
@@ -101,6 +102,7 @@
     <sys:String x:Key="Main.Presets.ShowPanel">Открыть панель пресетов</sys:String>
     <sys:String x:Key="Main.Presets.Search">Поиск пресетов</sys:String>
     <sys:String x:Key="Main.Presets.Apply">Применить пресет...</sys:String>
+    <sys:String x:Key="Main.Presets.Modify">Изменить пресет...</sys:String>
     <sys:String x:Key="Main.Presets.NoFixedTags">Этот пресет требует ввода значений и не имеет фиксированных тегов.</sys:String>
     <sys:String x:Key="Main.Presets.PinToToolbar">Закрепить на панели</sys:String>
     <sys:String x:Key="Main.Presets.PinToToolbarTooltip">Добавить этот пресет кнопкой на панели</sys:String>

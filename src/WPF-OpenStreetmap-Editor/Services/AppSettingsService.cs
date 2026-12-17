@@ -259,6 +259,13 @@ public sealed class MapImageLayer {
     public double Opacity { get; set; } = 1.0;
     public bool HasTransparency { get; set; }
     public string DataPath { get; set; } = "";
+    public string ReferenceImagePath { get; set; } = "";
+    public string ReferencePreviewPath { get; set; } = "";
+    public List<GeoPoint> ReferenceCorners { get; set; } = [];
+
+    [JsonIgnore]
+    public bool IsReferenceImage => !string.IsNullOrWhiteSpace(ReferenceImagePath) &&
+        !string.IsNullOrWhiteSpace(ReferencePreviewPath);
 
     [JsonIgnore]
     public string VisibilityLabel => IsVisible
@@ -296,6 +303,22 @@ public sealed class MapImageLayer {
         };
     }
 
+    public static MapImageLayer FromReferenceImage(string sourcePath, string previewPath, IEnumerable<GeoPoint> corners) {
+        return new MapImageLayer {
+            Id = Guid.NewGuid().ToString("N"),
+            Name = Path.GetFileName(sourcePath),
+            SourceName = "",
+            Source = "",
+            IsVisible = true,
+            Kind = MapLayerKind.Raster,
+            Opacity = 0.65,
+            HasTransparency = true,
+            ReferenceImagePath = sourcePath,
+            ReferencePreviewPath = previewPath,
+            ReferenceCorners = [.. corners]
+        };
+    }
+
     public MapImageLayer Clone() {
         return new MapImageLayer {
             Id = Id,
@@ -307,7 +330,10 @@ public sealed class MapImageLayer {
             Kind = Kind,
             Opacity = Opacity,
             HasTransparency = HasTransparency,
-            DataPath = DataPath
+            DataPath = DataPath,
+            ReferenceImagePath = ReferenceImagePath,
+            ReferencePreviewPath = ReferencePreviewPath,
+            ReferenceCorners = [.. ReferenceCorners]
         };
     }
 }
@@ -472,6 +498,9 @@ public static class AppSettingsService {
             }
 
             layer.Opacity = Math.Clamp(layer.Opacity, 0.0, 1.0);
+            layer.ReferenceImagePath ??= "";
+            layer.ReferencePreviewPath ??= "";
+            layer.ReferenceCorners ??= [];
             var source = settings.GetSourceForLayer(layer);
             if (source is null || layer.Kind == MapLayerKind.Data) continue;
 

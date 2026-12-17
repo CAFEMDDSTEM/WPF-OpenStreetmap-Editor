@@ -1,3 +1,4 @@
+using WPF_OpenStreetmap_Editor.Models;
 using WPF_OpenStreetmap_Editor.Services;
 using System.Text.Json;
 
@@ -11,6 +12,25 @@ public class AppSettingsServiceTests {
         var clone = settings.Clone();
 
         Assert.Equal("community.high-contrast", clone.ThemeId);
+    }
+
+    [Fact]
+    public void Clone_PreservesReferenceImagePathAndIndependentCorners() {
+        var corners = new[] {
+            new GeoPoint(-1, 1),
+            new GeoPoint(1, 1),
+            new GeoPoint(1, -1),
+            new GeoPoint(-1, -1)
+        };
+        var layer = MapImageLayer.FromReferenceImage("map.png", "map.png", corners);
+        var settings = new AppSettings { ImageLayers = [layer] };
+
+        var clone = settings.Clone();
+        clone.ImageLayers[0].ReferenceCorners[0] = new GeoPoint(-2, 2);
+
+        Assert.Equal("map.png", clone.ImageLayers[0].ReferenceImagePath);
+        Assert.Equal("map.png", clone.ImageLayers[0].ReferencePreviewPath);
+        Assert.Equal(new GeoPoint(-1, 1), settings.ImageLayers[0].ReferenceCorners[0]);
     }
 
     [Fact]

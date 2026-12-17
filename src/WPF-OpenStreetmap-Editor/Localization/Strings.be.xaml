@@ -15,6 +15,7 @@
     <sys:String x:Key="Common.SaveFailed">Не ўдалося захаваць змены: {0}</sys:String>
     <sys:String x:Key="Common.UnknownError">Невядомая памылка</sys:String>
     <sys:String x:Key="Common.Add">Дадаць</sys:String>
+    <sys:String x:Key="Main.Layers.AddReferenceImage">Дадаць малюнак/PDF</sys:String>
     <sys:String x:Key="Common.Cancel">Скасаваць</sys:String>
     <sys:String x:Key="Settings.Back">Назад</sys:String>
     <sys:String x:Key="Common.Close">Закрыць</sys:String>

@@ -11,6 +11,7 @@
     <sys:String x:Key="Language.German">德语</sys:String>
     <sys:String x:Key="Language.Russian">俄语</sys:String>
     <sys:String x:Key="Common.Add">添加</sys:String>
+    <sys:String x:Key="Main.Layers.AddReferenceImage">添加图片/PDF</sys:String>
     <sys:String x:Key="Common.Cancel">取消</sys:String>
     <sys:String x:Key="Settings.Back">返回</sys:String>
     <sys:String x:Key="Common.Close">关闭</sys:String>
@@ -98,6 +99,7 @@
     <sys:String x:Key="Main.Presets.ShowPanel">打开预设面板</sys:String>
     <sys:String x:Key="Main.Presets.Search">搜索预设</sys:String>
     <sys:String x:Key="Main.Presets.Apply">应用预设...</sys:String>
+    <sys:String x:Key="Main.Presets.Modify">修改预设...</sys:String>
     <sys:String x:Key="Main.Presets.NoFixedTags">此预设需要填写字段，没有可直接应用的固定标签。</sys:String>
     <sys:String x:Key="Main.Presets.PinToToolbar">钉到工具栏</sys:String>
     <sys:String x:Key="Main.Presets.PinToToolbarTooltip">将当前预设添加为工具栏按钮</sys:String>

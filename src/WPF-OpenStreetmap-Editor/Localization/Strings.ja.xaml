@@ -5,6 +5,7 @@
     <sys:String x:Key="Common.UnknownError">不明なエラー</sys:String>
     <sys:String x:Key="App.Title">WPF OpenStreetmap Editor</sys:String>
     <sys:String x:Key="Common.Add">追加</sys:String>
+    <sys:String x:Key="Main.Layers.AddReferenceImage">画像/PDFを追加</sys:String>
     <sys:String x:Key="Common.Cancel">キャンセル</sys:String>
     <sys:String x:Key="Settings.Back">戻る</sys:String>
     <sys:String x:Key="Common.Close">閉じる</sys:String>
@@ -102,6 +103,7 @@
     <sys:String x:Key="Main.Presets.ShowPanel">プリセットパネルを開く</sys:String>
     <sys:String x:Key="Main.Presets.Search">プリセットを検索</sys:String>
     <sys:String x:Key="Main.Presets.Apply">プリセットを適用...</sys:String>
+    <sys:String x:Key="Main.Presets.Modify">プリセットを編集...</sys:String>
     <sys:String x:Key="Main.Presets.NoFixedTags">このプリセットには入力が必要で、直接適用できる固定タグはありません。</sys:String>
     <sys:String x:Key="Main.Presets.PinToToolbar">ツールバーにピン留め</sys:String>
     <sys:String x:Key="Main.Presets.PinToToolbarTooltip">このプリセットをツールバーボタンとして追加</sys:String>

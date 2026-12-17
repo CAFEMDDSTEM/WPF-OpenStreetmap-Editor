@@ -44,6 +44,13 @@ public partial class MainWindow : Window {
     private bool _isUpdatingLayerDetails;
     private Point _layerDragStart;
     private MapImageLayer? _draggedLayer;
+    private readonly Dictionary<string, BitmapSource> _referenceImageBitmaps = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _failedReferenceImages = new(StringComparer.OrdinalIgnoreCase);
+    private MapImageLayer? _draggedReferenceImageLayer;
+    private int _draggedReferenceImageCorner = -1;
+    private bool _movingReferenceImage;
+    private Point _referenceImageDragStart;
+    private GeoPoint[] _referenceImageDragOriginalCorners = [];
     private EditorMode _editorMode = EditorMode.Select;
     private EditorSession Editor => _viewModel.EditorSession;
     private SelectionService Selection => _viewModel.Selection;
@@ -316,30 +323,30 @@ public partial class MainWindow : Window {
             DisposeTileLayers(_tileLayers);
             _tileLayers = [];
             ClearMapLayers();
+            UpdateReferenceImageOverlays();
+            UpdateReferenceImageAdorner();
             UpdateSourceSummary();
             UpdateAttribution();
             return;
         }
 
         _activeImageLayer = ResolveSettingsLayer(layers[0]);
-        var source = _settings.GetSourceForLayer(_activeImageLayer);
+        var sourceLayer = layers.FirstOrDefault(static layer => !layer.IsReferenceImage);
+        var source = _settings.GetSourceForLayer(sourceLayer);
         if (source is null) {
-            _activeImageLayer = null;
-            DisposeTileLayers(_tileLayers);
-            _tileLayers = [];
-            ClearMapLayers();
+            _activeSource = _settings.GetActiveSource();
+            _settings.ActiveSourceName = _activeSource.Name;
+            ZoomLimitTextBlock.Text = "";
             UpdateSourceSummary();
-            UpdateAttribution();
-            return;
+        } else {
+            _activeSource = ResolveSettingsSource(source);
+            sourceLayer!.SourceName = _activeSource.Name;
+            sourceLayer.Source = _activeSource.Source;
+            _settings.ActiveSourceName = _activeSource.Name;
+            _settings.MapMaxZoom = _activeSource.MapMaxZoom;
+            _settingsWriter.Save(_settings, this);
+            UpdateSourceSummary(_activeSource.MapMaxZoom, _activeSource.ImageMaxZoom);
         }
-
-        _activeSource = ResolveSettingsSource(source);
-        _activeImageLayer.SourceName = _activeSource.Name;
-        _activeImageLayer.Source = _activeSource.Source;
-        _settings.ActiveSourceName = _activeSource.Name;
-        _settings.MapMaxZoom = _activeSource.MapMaxZoom;
-        _settingsWriter.Save(_settings, this);
-        UpdateSourceSummary(_activeSource.MapMaxZoom, _activeSource.ImageMaxZoom);
 
         _ = LoadMapSourcesAsync(layers);
     }
@@ -354,6 +361,8 @@ public partial class MainWindow : Window {
 
             foreach (var layer in layers) {
                 var settingsLayer = ResolveSettingsLayer(layer);
+                if (settingsLayer.IsReferenceImage) continue;
+
                 var source = _settings.GetSourceForLayer(settingsLayer);
                 if (source is null) continue;
 
@@ -397,7 +406,7 @@ public partial class MainWindow : Window {
                 var loadedLayer = _settings.ImageLayers.FirstOrDefault(layer => layer.Id == activeContext.LayerId);
                 var loadedSource = _settings.GetSourceForLayer(loadedLayer);
                 if (loadedLayer is not null && loadedSource is not null) {
-                    _activeImageLayer = loadedLayer;
+                    if (_activeImageLayer?.IsReferenceImage != true) _activeImageLayer = loadedLayer;
                     _activeSource = loadedSource;
                     _settings.ActiveSourceName = loadedSource.Name;
                 }
@@ -434,12 +443,19 @@ public partial class MainWindow : Window {
         await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
 
         var renderContexts = _tileLayers;
+        var referenceLayers = GetRenderableReferenceImageLayers();
         if (ct.IsCancellationRequested) return;
         if (renderContexts.Count == 0) {
-            await Dispatcher.InvokeAsync(ClearMapLayers);
+            await LoadReferenceImageBitmapsAsync(referenceLayers, ct);
+            if (ct.IsCancellationRequested) return;
+            await Dispatcher.InvokeAsync(() => {
+                ClearMapLayers();
+                UpdateReferenceImageOverlays();
+            });
             return;
         }
 
+        await LoadReferenceImageBitmapsAsync(referenceLayers, ct);
         var viewportW = MapViewport.ActualWidth;
         var viewportH = MapViewport.ActualHeight;
         if (viewportW <= 0) viewportW = 1024;
@@ -461,16 +477,18 @@ public partial class MainWindow : Window {
 
         TileLayerLoadResult[] loadedLayers;
         try {
-            loadedLayers = await Task.WhenAll(renderContexts
-                .Reverse()
-                .Select(context => LoadTileRenderGroupAsync(
-                    context,
-                    z,
-                    centerPixelX,
-                    centerPixelY,
-                    viewportW,
-                    viewportH,
-                    ct)));
+            loadedLayers = renderContexts.Count == 0
+                ? []
+                : await Task.WhenAll(renderContexts
+                    .Reverse()
+                    .Select(context => LoadTileRenderGroupAsync(
+                        context,
+                        z,
+                        centerPixelX,
+                        centerPixelY,
+                        viewportW,
+                        viewportH,
+                        ct)));
         } catch (OperationCanceledException) {
             return;
         } catch (Exception ex) {
@@ -479,9 +497,7 @@ public partial class MainWindow : Window {
         }
 
         if (ct.IsCancellationRequested || !ReferenceEquals(_renderCts, renderCts)) return;
-        if (!HasUsableTileCoverage(loadedLayers, viewportW, viewportH, z)) {
-            return;
-        }
+        if (!HasUsableTileCoverage(loadedLayers, viewportW, viewportH, z)) return;
 
         await Dispatcher.InvokeAsync(() => {
             if (ct.IsCancellationRequested || !ReferenceEquals(_renderCts, renderCts)) return;
@@ -815,6 +831,8 @@ public partial class MainWindow : Window {
             offsetY = TileRenderLayout.SnapToDevicePixel(offsetY, dpi.DpiScaleY);
             layer.Element.RenderTransform = new MatrixTransform(scale, 0, 0, scale, offsetX, offsetY);
         }
+        UpdateReferenceImageOverlays();
+        UpdateReferenceImageAdorner();
         UpdateVectorLayer();
     }
 
@@ -822,6 +840,196 @@ public partial class MainWindow : Window {
         if (_fallbackLayer is not null) yield return _fallbackLayer;
         if (_activeLayer is not null && !ReferenceEquals(_activeLayer, _fallbackLayer)) yield return _activeLayer;
         if (_stagingLayer is not null && !ReferenceEquals(_stagingLayer, _activeLayer)) yield return _stagingLayer;
+    }
+
+    private IReadOnlyList<MapImageLayer> GetRenderableReferenceImageLayers() {
+        return LayerRenderPlanner.GetLayersToRender(_settings.ImageLayers)
+            .Where(static candidate => candidate.IsReferenceImage && candidate.IsVisible && candidate.Opacity > 0)
+            .Reverse()
+            .ToList();
+    }
+
+    private async Task LoadReferenceImageBitmapsAsync(IEnumerable<MapImageLayer> layers, CancellationToken ct) {
+        foreach (var layer in layers) {
+            var path = layer.ReferencePreviewPath;
+            if (_referenceImageBitmaps.ContainsKey(path)) continue;
+
+            try {
+                var bitmap = await Task.Run(() => ReferenceImageLayerService.LoadBitmap(path), ct);
+                _referenceImageBitmaps[path] = bitmap;
+                _failedReferenceImages.Remove(path);
+            } catch (OperationCanceledException) {
+                throw;
+            } catch (Exception ex) {
+                Logger.Error($"Failed to load reference image '{path}'", ex);
+                if (_failedReferenceImages.Add(path)) {
+                    MessageBox.Show(ex.Message, L.GetString("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+    }
+
+    private IReadOnlyList<QuadImageRenderItem> BuildReferenceImageRenderItems() {
+        if (!int.TryParse(ZoomTextBox.Text, out var zoom)) return [];
+        zoom = ClampZoom(zoom);
+        var (centerX, centerY) = GetRenderCenterPixel(zoom);
+        var viewport = GetMapViewportSize();
+        List<QuadImageRenderItem> items = [];
+        foreach (var layer in GetRenderableReferenceImageLayers()) {
+            if (!_referenceImageBitmaps.TryGetValue(layer.ReferencePreviewPath, out var bitmap) ||
+                !ReferenceImageGeometry.IsValidQuadrilateral(layer.ReferenceCorners)) {
+                continue;
+            }
+
+            var corners = ReferenceImageGeometry.ToScreenPoints(
+                layer.ReferenceCorners,
+                _displayTransform,
+                zoom,
+                centerX,
+                centerY,
+                viewport.Width,
+                viewport.Height);
+            if (corners.Length == 4) items.Add(new QuadImageRenderItem(bitmap, corners, layer.Opacity));
+        }
+
+        return items;
+    }
+
+    private void UpdateReferenceImageOverlays() {
+        if (ReferenceImageLayer is null) return;
+        ReferenceImageLayer.SetImages(BuildReferenceImageRenderItems());
+    }
+
+    private void UpdateReferenceImageAdorner() {
+        if (ReferenceImageAdornerLayer is null) return;
+
+        var selectedLayer = LayerListBox.SelectedItem as MapImageLayer;
+        if (selectedLayer?.IsReferenceImage != true || !selectedLayer.IsVisible ||
+            !ReferenceImageGeometry.IsValidQuadrilateral(selectedLayer.ReferenceCorners) ||
+            !int.TryParse(ZoomTextBox.Text, out var zoom)) {
+            ReferenceImageAdornerLayer.SetCorners([]);
+            return;
+        }
+
+        zoom = ClampZoom(zoom);
+        var (centerX, centerY) = GetRenderCenterPixel(zoom);
+        var viewport = GetMapViewportSize();
+        ReferenceImageAdornerLayer.SetCorners(ReferenceImageGeometry.ToScreenPoints(
+            selectedLayer.ReferenceCorners,
+            _displayTransform,
+            zoom,
+            centerX,
+            centerY,
+            viewport.Width,
+            viewport.Height));
+    }
+
+    private bool TryBeginReferenceImageDrag(Point position) {
+        if (!int.TryParse(ZoomTextBox.Text, out var zoom) ||
+            LayerListBox.SelectedItem is not MapImageLayer { IsReferenceImage: true, IsVisible: true } layer) {
+            return false;
+        }
+
+        var (centerX, centerY) = GetRenderCenterPixel(ClampZoom(zoom));
+        var corners = ReferenceImageGeometry.ToScreenPoints(
+            layer.ReferenceCorners,
+            _displayTransform,
+            ClampZoom(zoom),
+            centerX,
+            centerY,
+            MapViewport.ActualWidth,
+            MapViewport.ActualHeight);
+        var cornerIndex = ReferenceImageGeometry.FindCornerIndex(corners, position, hitRadius: 12);
+        var canMoveImage = _editorMode == EditorMode.Pan &&
+            ReferenceImageGeometry.ContainsPoint(corners, position);
+        if (cornerIndex < 0 && !canMoveImage) return false;
+
+        _draggedReferenceImageLayer = layer;
+        _draggedReferenceImageCorner = cornerIndex;
+        _movingReferenceImage = cornerIndex < 0;
+        _referenceImageDragStart = position;
+        _referenceImageDragOriginalCorners = [.. layer.ReferenceCorners];
+        if (!MapViewport.CaptureMouse()) {
+            _draggedReferenceImageLayer = null;
+            _draggedReferenceImageCorner = -1;
+            _movingReferenceImage = false;
+            _referenceImageDragOriginalCorners = [];
+            return false;
+        }
+        Cursor = cornerIndex >= 0
+            ? cornerIndex is 0 or 2 ? Cursors.SizeNWSE : Cursors.SizeNESW
+            : Cursors.SizeAll;
+        return true;
+    }
+
+    private void UpdateReferenceImageCursor(Point position) {
+        if (LayerListBox.SelectedItem is not MapImageLayer { IsReferenceImage: true, IsVisible: true } layer ||
+            !int.TryParse(ZoomTextBox.Text, out var zoom)) {
+            return;
+        }
+
+        var (centerX, centerY) = GetRenderCenterPixel(ClampZoom(zoom));
+        var corners = ReferenceImageGeometry.ToScreenPoints(
+            layer.ReferenceCorners,
+            _displayTransform,
+            ClampZoom(zoom),
+            centerX,
+            centerY,
+            MapViewport.ActualWidth,
+            MapViewport.ActualHeight);
+        var cornerIndex = ReferenceImageGeometry.FindCornerIndex(corners, position, hitRadius: 12);
+        if (cornerIndex >= 0) {
+            Cursor = cornerIndex is 0 or 2 ? Cursors.SizeNWSE : Cursors.SizeNESW;
+        } else if (_editorMode == EditorMode.Pan && ReferenceImageGeometry.ContainsPoint(corners, position)) {
+            Cursor = Cursors.SizeAll;
+        }
+    }
+
+    private void UpdateReferenceImageDrag(Point position) {
+        if (_draggedReferenceImageLayer is not { } layer || !int.TryParse(ZoomTextBox.Text, out var zoom)) return;
+
+        var corners = _referenceImageDragOriginalCorners.ToArray();
+        if (_movingReferenceImage) {
+            var deltaX = position.X - _referenceImageDragStart.X;
+            var deltaY = position.Y - _referenceImageDragStart.Y;
+            var worldSize = GeoConverter.TileSize * (double)GeoConverter.GetTileCount(ClampZoom(zoom));
+            for (var index = 0; index < corners.Length; index++) {
+                var displayPoint = _displayTransform.DocumentToDisplay(corners[index]);
+                var pixel = GeoConverter.LatLonToPixelXY(displayPoint.Latitude, displayPoint.Longitude, ClampZoom(zoom));
+                var longitudePixel = (pixel.PixelX + deltaX) % worldSize;
+                if (longitudePixel < 0) longitudePixel += worldSize;
+                var latitudePixel = Math.Clamp(pixel.PixelY + deltaY, 0, worldSize);
+                var movedDisplayPoint = GeoConverter.PixelXYToLatLon(longitudePixel, latitudePixel, ClampZoom(zoom));
+                corners[index] = _displayTransform.DisplayToDocument(new GeoPoint(movedDisplayPoint.Lon, movedDisplayPoint.Lat));
+            }
+        } else if (_draggedReferenceImageCorner >= 0) {
+            corners[_draggedReferenceImageCorner] = GetPointerGeo(position);
+        }
+
+        if (!ReferenceImageGeometry.IsValidQuadrilateral(corners)) return;
+        layer.ReferenceCorners = corners.ToList();
+        UpdateReferenceImageOverlays();
+        UpdateReferenceImageAdorner();
+    }
+
+    private void EndReferenceImageDrag() {
+        var layer = _draggedReferenceImageLayer;
+        var originalCorners = _referenceImageDragOriginalCorners;
+        _draggedReferenceImageLayer = null;
+        _draggedReferenceImageCorner = -1;
+        _movingReferenceImage = false;
+        _referenceImageDragOriginalCorners = [];
+        if (MapViewport.IsMouseCaptured) MapViewport.ReleaseMouseCapture();
+        Cursor = GetEditorModeCursor();
+        if (layer is not null && !_settingsWriter.Save(_settings, this)) {
+            layer.ReferenceCorners = [.. originalCorners];
+            UpdateReferenceImageOverlays();
+            UpdateReferenceImageAdorner();
+        }
+    }
+
+    private void MapViewport_LostMouseCapture(object sender, MouseEventArgs e) {
+        if (_draggedReferenceImageLayer is not null) EndReferenceImageDrag();
     }
 
     private static bool HasUsableTileCoverage(
@@ -1423,6 +1631,58 @@ public partial class MainWindow : Window {
         }
     }
 
+    private async void AddReferenceImageLayer_Click(object sender, RoutedEventArgs e) {
+        var dialog = new OpenFileDialog {
+            Title = L.GetString("Main.Layers.AddReferenceImage"),
+            Filter = "Image and PDF files|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.pdf|All files|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        var zoom = int.TryParse(ZoomTextBox.Text, out var currentZoom) ? ClampZoom(currentZoom) : GeoConverter.MinZoom;
+        var corners = ReferenceImageGeometry.CreateDefaultCorners(
+            _centerLat,
+            _centerLon,
+            zoom,
+            GetMapViewportSize(),
+            _displayTransform);
+        if (corners.Count != 4) return;
+
+        try {
+            IsEnabled = false;
+            var layer = await Task.Run(() => ReferenceImageLayerService.Import(dialog.FileName, corners));
+            var bitmap = await Task.Run(() => ReferenceImageLayerService.LoadBitmap(layer.ReferencePreviewPath));
+            var adjustedCorners = ReferenceImageGeometry.CreateDefaultCorners(
+                _centerLat,
+                _centerLon,
+                zoom,
+                GetMapViewportSize(),
+                _displayTransform,
+                bitmap.Width / bitmap.Height);
+            if (adjustedCorners.Count != 4) throw new InvalidDataException("The image could not be placed in the current map view.");
+            layer.ReferenceCorners = adjustedCorners.ToList();
+            _referenceImageBitmaps[layer.ReferencePreviewPath] = bitmap;
+            _settings.ImageLayers.Insert(0, layer);
+            AppSettingsService.EnsureSinglePrimaryLayer(_settings);
+            if (!_settingsWriter.Save(_settings, this)) {
+                _settings.ImageLayers.Remove(layer);
+                AppSettingsService.EnsureSinglePrimaryLayer(_settings);
+                _settings.ActiveLayerId = _settings.GetActiveLayer()?.Id ?? "";
+                _referenceImageBitmaps.Remove(layer.ReferencePreviewPath);
+                ReferenceImageLayerService.DeleteGeneratedPreview(layer);
+                return;
+            }
+
+            RefreshRenderedLayerFromStack(layer);
+        } catch (Exception ex) {
+            Logger.Error($"Failed to add reference image '{dialog.FileName}'", ex);
+            MessageBox.Show(ex.Message, L.GetString("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+        } finally {
+            IsEnabled = true;
+        }
+    }
+
     private void LayerListBox_SelectionChanged(object sender, SelectionChangedEventArgs e) {
         if (_isUpdatingLayerList) return;
 
@@ -1445,6 +1705,11 @@ public partial class MainWindow : Window {
 
         layer.IsVisible = SelectedLayerVisibilityCheckBox.IsChecked == true;
         _settingsWriter.Save(_settings, this);
+        if (layer.IsReferenceImage) {
+            UpdateReferenceImageOverlays();
+            UpdateReferenceImageAdorner();
+            return;
+        }
         if (layer.Kind == MapLayerKind.Data) {
             UpdateVectorLayer();
             RefreshLayerList(layer);
@@ -1464,6 +1729,10 @@ public partial class MainWindow : Window {
 
         layer.Opacity = opacity;
         _settingsWriter.Save(_settings, this);
+        if (layer.IsReferenceImage) {
+            UpdateReferenceImageOverlays();
+            return;
+        }
         if (layer.Kind == MapLayerKind.Data) {
             UpdateVectorLayer();
             return;
@@ -1536,6 +1805,12 @@ public partial class MainWindow : Window {
 
         layer.IsVisible = !layer.IsVisible;
         _settingsWriter.Save(_settings, this);
+        if (layer.IsReferenceImage) {
+            UpdateReferenceImageOverlays();
+            UpdateReferenceImageAdorner();
+            RefreshLayerList(layer);
+            return;
+        }
         RefreshRenderedLayerFromStack(layer);
     }
 
@@ -1547,7 +1822,11 @@ public partial class MainWindow : Window {
             _settings.ImageLayers.LastOrDefault()?.Id ??
             "";
         AppSettingsService.EnsureSinglePrimaryLayer(_settings);
-        _settingsWriter.Save(_settings, this);
+        if (_settingsWriter.Save(_settings, this) && layer.IsReferenceImage) {
+            _referenceImageBitmaps.Remove(layer.ReferencePreviewPath);
+            _failedReferenceImages.Remove(layer.ReferencePreviewPath);
+            ReferenceImageLayerService.DeleteGeneratedPreview(layer);
+        }
         RefreshRenderedLayerFromStack(_settings.GetActiveLayer());
     }
 
@@ -2011,6 +2290,11 @@ public partial class MainWindow : Window {
         }
 
         var position = e.GetPosition(MapViewport);
+        if (TryBeginReferenceImageDrag(position)) {
+            e.Handled = true;
+            return;
+        }
+
         if (_editorMode == EditorMode.Select) {
             if (e.ClickCount == 2 && TryInsertVertexAt(position)) {
                 e.Handled = true;
@@ -2121,6 +2405,11 @@ public partial class MainWindow : Window {
         var pointerPosition = e.GetPosition(MapViewport);
         var pointerGeo = GetPointerGeo(pointerPosition);
         _viewModel.PointerStatus = L.Format("Main.Status.Coordinates", pointerGeo.Latitude, pointerGeo.Longitude);
+        if (_draggedReferenceImageLayer is not null) {
+            UpdateReferenceImageDrag(pointerPosition);
+            e.Handled = true;
+            return;
+        }
         if (_featureRotation is not null) {
             ClearMapHover();
             UpdateFeatureRotation(e.GetPosition(MapViewport));
@@ -2165,6 +2454,7 @@ public partial class MainWindow : Window {
                     UpdateMapHover(pointerPosition);
                     break;
             }
+            UpdateReferenceImageCursor(pointerPosition);
             return;
         }
         ClearMapHover();
@@ -2193,6 +2483,11 @@ public partial class MainWindow : Window {
     }
 
     private void MapCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) {
+        if (_draggedReferenceImageLayer is not null) {
+            EndReferenceImageDrag();
+            e.Handled = true;
+            return;
+        }
         if (_featureMove is not null) {
             CommitFeatureMove();
             e.Handled = true;
@@ -2399,6 +2694,7 @@ public partial class MainWindow : Window {
             PresetSummaryTextBlock.Text = "";
             ApplyPresetButton.IsEnabled = false;
             PinPresetButton.IsEnabled = false;
+            UpdateFeaturePresetButton();
             return;
         }
 
@@ -2407,11 +2703,18 @@ public partial class MainWindow : Window {
             : string.Join("  ", preset.Tags.Select(static tag => $"{tag.Key}={tag.Value}"));
         ApplyPresetButton.IsEnabled = true;
         PinPresetButton.IsEnabled = true;
+        UpdateFeaturePresetButton();
     }
 
     private void ApplyPreset_Click(object sender, RoutedEventArgs e) {
         if (PresetComboBox.SelectedItem is not TagPreset preset) return;
         ApplyPresetToSelection(preset);
+    }
+
+    private void UpdateFeaturePresetButton() {
+        var preset = PresetComboBox.SelectedItem as TagPreset;
+        ApplyPresetToFeaturesButton.IsEnabled = preset is not null &&
+            Selection.Features.Any(feature => TagPresetCatalog.SupportsGeometry(preset, feature.GeometryType));
     }
 
     private void ApplyPresetToSelection(TagPreset preset) {
@@ -4168,6 +4471,7 @@ public partial class MainWindow : Window {
             }
         }
         RefreshAiTagAssistant();
+        UpdateFeaturePresetButton();
         UpdateMeasurementStatus();
         TagEditor.SetSelection(Selection.Features.ToList(), _document);
         UpdateVectorLayer();
@@ -4664,6 +4968,8 @@ public partial class MainWindow : Window {
         SynchronizeActiveDataLayer();
         var rasterLayers = LayerRenderPlanner.GetLayersToRender(_settings.ImageLayers);
         RefreshLayerList(selectedLayer ?? _settings.GetActiveLayer());
+        UpdateReferenceImageOverlays();
+        UpdateReferenceImageAdorner();
         LoadImageLayers(rasterLayers);
     }
 
@@ -4717,6 +5023,7 @@ public partial class MainWindow : Window {
         } finally {
             _isUpdatingLayerDetails = false;
         }
+        UpdateReferenceImageAdorner();
     }
 
     private void ScheduleLayerStackRefresh(MapImageLayer selectedLayer) {

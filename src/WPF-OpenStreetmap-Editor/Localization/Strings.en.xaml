@@ -5,6 +5,7 @@
     <sys:String x:Key="Common.UnknownError">Unknown error</sys:String>
     <sys:String x:Key="App.Title">WPF OpenStreetmap Editor</sys:String>
     <sys:String x:Key="Common.Add">Add</sys:String>
+    <sys:String x:Key="Main.Layers.AddReferenceImage">Add image/PDF</sys:String>
     <sys:String x:Key="Common.Cancel">Cancel</sys:String>
     <sys:String x:Key="Settings.Back">Back</sys:String>
     <sys:String x:Key="Common.Close">Close</sys:String>
@@ -102,6 +103,7 @@
     <sys:String x:Key="Main.Presets.ShowPanel">Open presets panel</sys:String>
     <sys:String x:Key="Main.Presets.Search">Search presets</sys:String>
     <sys:String x:Key="Main.Presets.Apply">Apply preset...</sys:String>
+    <sys:String x:Key="Main.Presets.Modify">Modify preset...</sys:String>
     <sys:String x:Key="Main.Presets.NoFixedTags">This preset requires field values and has no fixed tags to apply.</sys:String>
     <sys:String x:Key="Main.Presets.PinToToolbar">Pin to toolbar</sys:String>
     <sys:String x:Key="Main.Presets.PinToToolbarTooltip">Add this preset as a toolbar button</sys:String>
