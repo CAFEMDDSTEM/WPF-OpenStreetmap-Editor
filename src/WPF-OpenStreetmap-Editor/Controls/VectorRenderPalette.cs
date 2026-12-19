@@ -23,8 +23,6 @@ internal sealed record VectorRenderPalette(
     Brush HoverFill,
     Pen HoverPen,
     Pen HoverWidePen,
-    Brush VertexHandleFill,
-    Pen VertexHandlePen,
     Pen VertexHandleSelectedPen,
     Brush BridgeBrush,
     Brush TunnelBrush,
@@ -98,7 +96,6 @@ internal sealed record VectorRenderPalette(
         var hoverFill = CloneWithOpacity(
             FindBrush(findResource, "Theme.SelectionBrush", SystemColors.HighlightBrush),
             0.18);
-        var vertexHandleFill = CloneWithOpacity(surfaceBrush, 0.92);
 
         return new VectorRenderPalette(
             areaStyles,
@@ -113,8 +110,6 @@ internal sealed record VectorRenderPalette(
             hoverFill,
             CreatePen(CloneWithOpacity(selectionStroke, 0.95), 2.0),
             CreatePen(CloneWithOpacity(selectionStroke, 0.55), 8.0),
-            vertexHandleFill,
-            CreatePen(textBrush, 1.0),
             CreatePen(selectionStroke, 1.6),
             CloneWithOpacity(FindBrush(findResource, "Theme.AccentBrush", SystemColors.HighlightBrush), 0.9),
             CloneWithOpacity(FindBrush(findResource, "Theme.Map.BuildingStrokeBrush", textBrush), 0.9),

@@ -7,7 +7,6 @@ namespace WPF_OpenStreetmap_Editor.Controls;
 
 internal static class VectorLayerRenderer {
     private const double SimplifyDistanceSquared = 0.64;
-    private const double VertexHandleRadius = 2.75;
     private const double SelectedVertexHandleRadius = 4.5;
 
     public static void Render(
@@ -256,17 +255,15 @@ internal static class VectorLayerRenderer {
         VectorRenderPalette palette,
         VertexHit? hoveredVertex) {
         foreach (var styledFeature in features) {
-            if (styledFeature.Style.RenderMode == VectorFeatureRenderMode.Point) continue;
+            // Unselected line/area vertices stay hidden to avoid cluttering the map.
+            if (styledFeature.Style.RenderMode == VectorFeatureRenderMode.Point ||
+                !styledFeature.Feature.IsSelected) {
+                continue;
+            }
 
-            var radius = styledFeature.Feature.IsSelected
-                ? SelectedVertexHandleRadius
-                : VertexHandleRadius;
-            var fill = styledFeature.Feature.IsSelected
-                ? palette.SelectionFill
-                : palette.VertexHandleFill;
-            var pen = styledFeature.Feature.IsSelected
-                ? palette.VertexHandleSelectedPen
-                : palette.VertexHandlePen;
+            var radius = SelectedVertexHandleRadius;
+            var fill = palette.SelectionFill;
+            var pen = palette.VertexHandleSelectedPen;
 
             foreach (var part in styledFeature.Feature.Parts) {
                 if (part.Count == 0) continue;
