@@ -108,6 +108,24 @@ public static class ReferenceImageGeometry {
         return new Matrix(m11, m12, m21, m22, offsetX, offsetY);
     }
 
+    public static Point[] ScaleFromOppositeCorner(
+        IReadOnlyList<Point> corners,
+        int cornerIndex,
+        Point pointer,
+        double minimumScale = 0.01) {
+        if (corners.Count != 4 || cornerIndex < 0 || cornerIndex >= corners.Count) return [];
+
+        var anchor = corners[(cornerIndex + 2) % corners.Count];
+        var cornerVector = corners[cornerIndex] - anchor;
+        var lengthSquared = cornerVector.LengthSquared;
+        if (lengthSquared <= 1e-12) return [];
+
+        var pointerVector = pointer - anchor;
+        var scale = (pointerVector.X * cornerVector.X + pointerVector.Y * cornerVector.Y) / lengthSquared;
+        scale = Math.Max(scale, minimumScale);
+        return corners.Select(corner => anchor + (corner - anchor) * scale).ToArray();
+    }
+
     public static int FindCornerIndex(IReadOnlyList<Point> corners, Point point, double hitRadius) {
         var hitRadiusSquared = hitRadius * hitRadius;
         for (var index = 0; index < corners.Count; index++) {

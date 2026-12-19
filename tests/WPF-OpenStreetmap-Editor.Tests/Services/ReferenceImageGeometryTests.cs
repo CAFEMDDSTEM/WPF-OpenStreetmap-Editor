@@ -80,6 +80,46 @@ public class ReferenceImageGeometryTests {
     }
 
     [Fact]
+    public void ScaleFromOppositeCorner_PreservesShapeAndAnchorsOppositeCorner() {
+        Point[] original = [new(0, 0), new(200, 0), new(200, 100), new(0, 100)];
+
+        var scaled = ReferenceImageGeometry.ScaleFromOppositeCorner(original, 2, new Point(400, 200));
+
+        Assert.Equal(4, scaled.Length);
+        AssertPointNear(new Point(0, 0), scaled[0]);
+        AssertPointNear(new Point(400, 0), scaled[1]);
+        AssertPointNear(new Point(400, 200), scaled[2]);
+        AssertPointNear(new Point(0, 200), scaled[3]);
+    }
+
+    [Fact]
+    public void ScaleFromOppositeCorner_PreservesAnglesOfRotatedRectangle() {
+        Point[] original = [new(100, 100), new(200, 160), new(140, 260), new(40, 200)];
+
+        var scaled = ReferenceImageGeometry.ScaleFromOppositeCorner(original, 2, new Point(160, 340));
+
+        Assert.Equal(4, scaled.Length);
+        AssertPointNear(new Point(100, 100), scaled[0]);
+        AssertPointNear(new Point(250, 190), scaled[1]);
+        AssertPointNear(new Point(160, 340), scaled[2]);
+        AssertPointNear(new Point(10, 250), scaled[3]);
+        Assert.Equal(0, (scaled[1] - scaled[0]).X * (scaled[2] - scaled[1]).X +
+            (scaled[1] - scaled[0]).Y * (scaled[2] - scaled[1]).Y, 1e-8);
+    }
+
+    [Fact]
+    public void ScaleFromOppositeCorner_DoesNotFlipWhenPointerCrossesAnchor() {
+        Point[] original = [new(0, 0), new(100, 0), new(100, 50), new(0, 50)];
+
+        var scaled = ReferenceImageGeometry.ScaleFromOppositeCorner(original, 2, new Point(-50, -25));
+
+        Assert.Equal(4, scaled.Length);
+        AssertPointNear(new Point(0, 0), scaled[0]);
+        Assert.InRange(scaled[2].X, 0.001, 100);
+        Assert.InRange(scaled[2].Y, 0.001, 50);
+    }
+
+    [Fact]
     public void HitTesting_FindsCornerAndInteriorSeparately() {
         Point[] corners = [
             new(10, 10),

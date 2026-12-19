@@ -1003,7 +1003,26 @@ public partial class MainWindow : Window {
                 corners[index] = _displayTransform.DisplayToDocument(new GeoPoint(movedDisplayPoint.Lon, movedDisplayPoint.Lat));
             }
         } else if (_draggedReferenceImageCorner >= 0) {
-            corners[_draggedReferenceImageCorner] = GetPointerGeo(position);
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) {
+                var (centerX, centerY) = GetRenderCenterPixel(ClampZoom(zoom));
+                var screenCorners = ReferenceImageGeometry.ToScreenPoints(
+                    _referenceImageDragOriginalCorners,
+                    _displayTransform,
+                    ClampZoom(zoom),
+                    centerX,
+                    centerY,
+                    MapViewport.ActualWidth,
+                    MapViewport.ActualHeight);
+                var scaledCorners = ReferenceImageGeometry.ScaleFromOppositeCorner(
+                    screenCorners,
+                    _draggedReferenceImageCorner,
+                    position);
+                if (scaledCorners.Length == 4) {
+                    corners = scaledCorners.Select(GetPointerGeo).ToArray();
+                }
+            } else {
+                corners[_draggedReferenceImageCorner] = GetPointerGeo(position);
+            }
         }
 
         if (!ReferenceImageGeometry.IsValidQuadrilateral(corners)) return;
