@@ -185,6 +185,21 @@ public sealed class LocalizationServiceTests {
         }
     }
 
+    [Fact]
+    public void AddImageLabel_IsLocalizedAcrossSupportedLanguages() {
+        var englishLabel = ReadResourceStrings("en")["Main.Layers.AddImage"];
+        var languageIds = new[] { "en", "zh-Hans", "zh-Hant", "ja", "de", "ru", "uk", "be", "ce", "sr" };
+
+        foreach (var languageId in languageIds) {
+            var strings = ReadResourceStrings(languageId);
+            Assert.True(strings.TryGetValue("Main.Layers.AddImage", out var label), $"Missing localized add-image label for {languageId}.");
+            Assert.False(string.IsNullOrWhiteSpace(label));
+            if (languageId != "en") Assert.NotEqual(englishLabel, label);
+        }
+
+        Assert.Equal("添加图片", ReadResourceStrings("zh-Hans")["Main.Layers.AddImage"]);
+    }
+
     public static IEnumerable<object[]> AddedLanguageIdsData => AddedLanguageIds.Select(static id => new object[] { id });
 
     private static Dictionary<string, string> ReadResourceStrings(string languageId) {

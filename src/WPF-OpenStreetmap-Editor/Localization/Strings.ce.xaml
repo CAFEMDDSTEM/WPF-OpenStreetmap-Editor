@@ -15,6 +15,7 @@
     <sys:String x:Key="Common.SaveFailed">Could not save changes: {0}</sys:String>
     <sys:String x:Key="Common.Add">ТӀетаӀе</sys:String>
     <sys:String x:Key="Main.Layers.AddReferenceImage">Добавить изображение/PDF</sys:String>
+    <sys:String x:Key="Main.Layers.AddImage">Добавить изображение</sys:String>
     <sys:String x:Key="Common.Delete">ДӀадайта</sys:String>
     <sys:String x:Key="Settings.Back">Юха</sys:String>
     <sys:String x:Key="Common.Save">ДӀаязде</sys:String>

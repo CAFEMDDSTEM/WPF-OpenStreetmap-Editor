@@ -6,6 +6,7 @@
     <sys:String x:Key="App.Title">WPF OpenStreetmap Editor</sys:String>
     <sys:String x:Key="Common.Add">Add</sys:String>
     <sys:String x:Key="Main.Layers.AddReferenceImage">Add image/PDF</sys:String>
+    <sys:String x:Key="Main.Layers.AddImage">Add image</sys:String>
     <sys:String x:Key="Common.Cancel">Cancel</sys:String>
     <sys:String x:Key="Settings.Back">Back</sys:String>
     <sys:String x:Key="Common.Close">Close</sys:String>

@@ -12,6 +12,7 @@
     <sys:String x:Key="Language.Russian">俄语</sys:String>
     <sys:String x:Key="Common.Add">添加</sys:String>
     <sys:String x:Key="Main.Layers.AddReferenceImage">添加图片/PDF</sys:String>
+    <sys:String x:Key="Main.Layers.AddImage">添加图片</sys:String>
     <sys:String x:Key="Common.Cancel">取消</sys:String>
     <sys:String x:Key="Settings.Back">返回</sys:String>
     <sys:String x:Key="Common.Close">关闭</sys:String>

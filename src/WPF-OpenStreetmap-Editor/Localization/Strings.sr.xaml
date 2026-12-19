@@ -16,6 +16,7 @@
     <sys:String x:Key="Common.UnknownError">Непозната грешка</sys:String>
     <sys:String x:Key="Common.Add">Додај</sys:String>
     <sys:String x:Key="Main.Layers.AddReferenceImage">Додај слику/PDF</sys:String>
+    <sys:String x:Key="Main.Layers.AddImage">Додај слику</sys:String>
     <sys:String x:Key="Common.Cancel">Откажи</sys:String>
     <sys:String x:Key="Settings.Back">Назад</sys:String>
     <sys:String x:Key="Common.Close">Затвори</sys:String>
